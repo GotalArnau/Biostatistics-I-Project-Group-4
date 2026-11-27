@@ -1,4 +1,4 @@
-## Biostatistics I – Group Projects
+##Biostatistics I – Group Projects
 
 This repository brings together the group projects developed throughout the Biostatistics I course, offered by the Karolinska Institutet as part of the joint Master's Programme in Biostatistics and Data Science, provided by Stockholm University, KTH Royal Institute of Technology, and Karolinska Institutet.
 
