@@ -616,7 +616,8 @@ data_std <- merged_data |>
   mutate(incidence_rate = n_cases / n_pop) |>
   left_join(data_2022, by = c("sex", "agegroup")) |>
   group_by(year, sex) |>
-  summarise(rate = sum(incidence_rate * n_pop_2022) / sum(n_pop_2022) * 100000, .groups = "drop_last" ) 
+  summarise(rate = sum(incidence_rate * n_pop_2022) / sum(n_pop_2022) * 100000, 
+            .groups = "drop_last" ) 
 ```
 
 ```{r question 12 plot, fig.cap="Age-standardized incidence rate of colon cancer over calendar year", fig.pos="H"}
@@ -653,14 +654,11 @@ comp_plot <- ggplot(comp_data, aes(x = year, y = rate, color = analysis)) +
 comp_plot
 ```
 
-
-The apparent increase in colon cancer cases observed over the years, especially among women, thus seems to be largely due to the ageing of the Swedish population, rather than an increase in biological risk. As previously noted, it could be explained by overall increase in life expectancy in Sweden (increase of 8.41 years from 1970 to 2022 [@GlobalEcon]) but also by the fact that women live 3.3 years longer than men on average in Sweden [@StatsSweden]) and more prevalence for colon cancer in older age groups (observed in question 1).
-
+By comparing the crude and age-standardized rates, the Figure 6 shows that a part of the increase in colon cancer incidence between 1970 and 2022 is driven by the ageing of the Swedish population rather than an increase in other type of risk. In men, the crude incidence rate nearly doubled from approximately 26.5 to 50 per 100,000 between 1970 and 2022, whereas the age-standardized rate increased less, from about 39.5 to 50.5 per 100,000 over the same period. This effect is even clearer in women between 1970 and 2000. While the crude incidence rate rose from around 28 to 39 per 100,000, the age-standardized rate remained stable (around 41 to 43 per 100,000). These observations align with the overall rise in Swedish life expectancy and the longer life expectancy of Swedish women compared to Swedish men, discussed previously in Question 6, but also by the higher prevalence of colon cancer in older age groups (as seen in Question 1). However, in Figure 5, the rise in the age-standardized rate among women after 2000, from roughly 43 to 53 per 100,000 by 2022, can't be explained by population ageing alone and suggests that other factors also play a role.
 
 ## Question 13 
 Both methods show that incidence increases over time for males and females. 
-The model follows the overall trend. It does not capture all the (noisy) rises and falls
- including the sharper increase among females during the 2000s and 
+The model follows the overall trend. It does not capture all the (noisy) rises and falls including the sharper increase among females during the 2000s and 
 the slower increase among males after around 2010.
 
 ```{r model_standardised_rates_calculation, echo = TRUE}
@@ -718,31 +716,15 @@ ggplot(comparison,
 ```
 
 
-
 ## Question 14 
-Our modelling focused on how incidence changed over calendar time and whether these time trends
-differed by age and sex. We therefore included age–year and sex–year interactions. 
-We omitted the age–sex interaction to  focus on time trends therefore the male to female rate ratio is assumed to be the same across ages within each year.
-Without controlling for age the predicted male to female incidence rate ratio was $26.49/28.43 = 0.932$ in $1970$ and $49.20/51.09 = 0.963$ in $2020$. 
-Therefore predicted crude incidence was about $6.8\%$ and $3.7\%$ lower among males, respectively. 
-After controlling for age the corresponding ratios were 1.096 and 1.118, that is, higher predicted 
-incidence among males at the same age.Their increase suggests a slightly greater  increase(statistical significance not verified) in incidence among males between these years.eventhough the graphs in Questions 6 and 9 suggest higher overall incidence among females
-it does not imply higher incidence at the same age.
+Our modelling focused on how incidence changed over calendar time and whether these time trends differed by age and sex. We therefore included age–year and sex–year interactions. We omitted the age–sex interaction to  focus on time trends therefore the male to female rate ratio is assumed to be the same across ages within each year. Without controlling for age the predicted male to female incidence rate ratio was $26.49/28.43 = 0.932$ in $1970$ and $49.20/51.09 = 0.963$ in $2020$. Therefore predicted crude incidence was about $6.8\%$ and $3.7\%$ lower among males, respectively. After controlling for age the corresponding ratios were 1.096 and 1.118, that is, higher predicted incidence among males at the same age.Their increase suggests a slightly greater  increase(statistical significance not verified) in incidence among males between these years.eventhough the graphs in Questions 6 and 9 suggest higher overall incidence among females it does not imply higher incidence at the same age.
 
-Non-standardised rates are useful when describing the actual incidence in a population.
- For example a healthcare planner could combine these rates with population size to estimate the  number 
- of colon cancer cases. Age-standardised rates are useful when comparing incidence across calendar years while holding
-age composition constant. For example, comparing rates in 1970 and 2020 using the
- same reference population helps assess whether incidence has increased beyond changes attributable to population ageing. 
- 
+Non-standardised rates are useful when describing the actual incidence in a population. For example a healthcare planner could combine these rates with population size to estimate the  number of colon cancer cases. Age-standardised rates are useful when comparing incidence across calendar years while holding age composition constant. For example, comparing rates in 1970 and 2020 using the same reference population helps assess whether incidence has increased beyond changes attributable to population ageing. 
 
-<<<<<<< HEAD
+
 ## Declaration of AI use
-=======
-## Acknowledgement of the use of generative AI
+
 During the preparation of this work, the authors used GPT-5 Auto (Open AI, https://chat.openai.com/) to fix syntax and logistical errors in the code as well as Gemini (Version 3.1 Pro, https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-pro) to improve spelling and grammar in the report. After using this tool, the authors reviewed and edited the content and take full responsibility for the content of the work. 
 
 ## Bibliography
 
-
->>>>>>> f35cfb8cfd0e0c5b721a4853da12d6dfbd33d0fa
