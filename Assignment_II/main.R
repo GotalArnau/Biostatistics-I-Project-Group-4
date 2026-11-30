@@ -131,7 +131,7 @@ nb_all <- function(y, pt) { prev <- mean(y); prev - (1 - prev) * pt / (1 - pt) }
 m_cont <- glm(chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
               data=dc, family=binomial)
 
-# Model with age groups / categories (agegroup) 
+# Base Model with age groups / categories (agegroup) 
 m_cat <-  glm(chd69 ~ agegroup + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
               data=dc, family=binomial)
 
@@ -259,10 +259,7 @@ drop1(m_int, test = "Chisq")
 f_model <- chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f + age0:arcus0 + cholmmol:bmi 
 fit     <- glm(f_model, data = dc, family = binomial)
 dc$risk <- fitted(fit)    
-summary(dc$risk)
-
-mean(dc$chd69)
-
+summary(dc$risk) #mean(dc$chd69)
 
 
 # #  4. Discrimination ----------------------------------------------------------------

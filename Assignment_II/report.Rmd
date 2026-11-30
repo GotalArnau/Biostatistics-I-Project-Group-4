@@ -1,0 +1,227 @@
+---
+title: 'Assignment 2 : IClinical prediction models'
+author:
+  - "Group 4:"
+  - "Isak Truedson"
+  - "Alice Aznar de Jongh"
+  - "Arnau Gómez Català"
+  - "Charlotte Carmen Ravelomanana Gonzalo"
+  - "Aleksandr Terranova Chtyleva"
+output: pdf_document
+bibliography: references.bib
+link-citations: true
+header-includes:
+  - \usepackage{float}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 6,
+  fig.height = 3.5,
+  out.width = "85%",
+  fig.align = "center"
+)
+source("main.R")
+library(ggplot2)
+library(dplyr)
+```
+
+# Introduction
+
+# 3. Model construction 
+
+## a. Model type and choice of predictors 
+
+Since the predicted outcome value for coronary heart disease (`chd69` for CHD here) has either a binary yes or no value depending on the presence or absence of CHD, we found that a logistic regression model is the most appropriate model type. Indeed, logistic regression models the log-odds of `chd69` and directly outputs individual predicted probabilities bounded between 0 and 1. 
+
+To choose our predictors, we fit a base additive logistic model on seven pre-specified predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf`, `arcus0`, and `dibpat0f`), which are clinically established cardiovascular risk factors in the Western Collaborative Group Study (WCGS) cohort. We then evaluated each predictor's individual contribution to check if there are statistically significant (where $p < 0.05$) and if removing any of them decreases the AIC to improve the predictions. We used the `drop1()` built-in function to perform drop-one likelihood
+ratio tests.
+
+```{r predictors evaluation, echo=TRUE}
+# Base model with all seven pre-specified predictors (with continuous age variable (age0))
+m_cont <- glm(chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+              data=dc, family=binomial)
+data_drop1 <- drop1(m_cont, test = "Chisq")
+```
+
+```{r predictors evaluation table, echo=FALSE}
+data_drop1$`Pr(>Chi)` <- ifelse(is.na(data_drop1$`Pr(>Chi)`), "-",
+                        format.pval(data_drop1$`Pr(>Chi)`, digits = 3, eps = 0.001))
+data_drop1$LRT <- ifelse(is.na(data_drop1$LRT), "-", round(data_drop1$LRT, 2))
+data_drop1$Df  <- ifelse(is.na(data_drop1$Df),  "-", data_drop1$Df)
+rownames(data_drop1)[1] <- "None dropped"
+
+knitr::kable(
+  data_drop1,
+  digits = 2,
+  col.names = c("Df", "Deviance", "AIC", "LRT", "p-value"),
+  caption = "Individual predictor performance evaluation"
+)
+```
+
+From Table 1, we conclude that six of the seven predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf` and `dibpat0f`) are statistically significant (with all $p < 0.05$) and where removing any of them increases the AIC. However, although `arcus0` is not statistically significant on its own in the additive model ($p = 0.127$), removing it also increases the AIC (from 1594.2 to 1594.6). We thus chose to retain all seven predictors to improve the AIC and performance of our prediction model. 
+
+## b. Categorical variables, non-linear terms, and interactions 
+
+We explored different candidate models and compared them using `AIC()` and likelihood ratio tests via `anova(m1, m2, test = "Chisq")`.
+
+We first compared with AIC the prediction performance of using continuous or categorical values for patient's age.
+
+```{r base model comparison, echo=TRUE}
+# - Continuous vs Grouped age
+# Base model with continuous age variable (age0)
+m_cont <- glm(chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+              data=dc, family=binomial)
+
+# Base Model with categorical age variable (agegroup)
+m_cat <-  glm(chd69 ~ agegroup + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+              data=dc, family=binomial)
+
+```
+
+``` {r base model comparison table, echo=FALSE}
+aic_age <- AIC(m_cont, m_cat)
+rownames(aic_age) <- c(
+  "Model with continuous age variable (age0)",
+  "Model with categorical age variable (agegroup)"
+)
+
+knitr::kable(aic_age, digits = 2, caption = "AIC model comparison for patients age variable type")
+``` 
+
+From Table 2, we chose to keep the continuous values for patients' age as the AIC for this model was below the one with categorical values (`r round(AIC(m_cont), 2)` < `r round(AIC(m_cat), 2)` ). We then based the following model tests on `age0`.
+
+Four out of the seven predictors are continuous
+(`age0`, `cholmmol`, `sbp10` and `bmi`), we thus individually tested quadratic terms (`I(x^2)`) for each of these predictors in order to assess if there exists non-linear relationships with the log-odds of CHD. 
+
+```{r non linear comparison, echo=TRUE}
+# - Non-linear terms 
+# test only on continuous variables : age0, cholmmol, sbp10, bmi
+# age0
+m_nl_age0 <- glm(chd69 ~ age0 + I(age0^2) + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+                 data=dc, family=binomial)
+# cholmmol
+m_nl_cholmmol <- glm(chd69 ~ age0 + cholmmol + I(cholmmol^2) + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+                  data=dc, family=binomial)
+# sbp10
+m_nl_sbp10 <- glm(chd69 ~ age0 + cholmmol + sbp10 + I(sbp10^2) + bmi + smokerf + arcus0 + dibpat0f,
+                 data=dc, family=binomial)
+# bmi 
+m_nl_bmi <- glm(chd69 ~ age0 + cholmmol + sbp10 + bmi + I(bmi^2) + smokerf + arcus0 + dibpat0f,
+                 data=dc, family=binomial)
+```
+
+``` {r non linear comparison table, echo=FALSE}
+aic_nl <- AIC(m_cont, m_nl_age0, m_nl_cholmmol, m_nl_sbp10, m_nl_bmi)
+rownames(aic_nl) <- c(
+  "Base model (continuous age)",
+  "Non linear age0",
+  "Non linear cholmmol",
+  "Non linear sbp10",
+  "Non linear bmi")
+
+knitr::kable(aic_nl, digits = 2, caption = "AIC model comparison for non linear terms")
+``` 
+
+From Table 3, only a quadratic term for `cholmmol` had a better AIC than the base model. We thus performed an ANOVA test to check if it significantly improved the model (with `anova(m_cont, m_nl_cholmmol, test = "Chisq")`). However, its p-value of 0.1405 was superior to $\alpha = 0.05$, so linear terms were retained for all continuous predictors. We decided not to test more complex non-linear functions (such as cubic terms) as adding extra degrees of freedom with a relatively limited number of CHD events (with around 255 CHD events here) would increase the risk of overfitting.
+
+
+Finally, we evaluated the predictive performance of eight clinically plausible two-way interactions. Following the central hypothesis of the WCGS cohort, we first tested age0:dibpat0f to assess whether the CHD risk associated with Type A behaviour varies with age. According to the @USNHLBI report, CHD develops as multiple risk factors accumulate and interact to promote atherosclerosis or other heart or blood vessels disease. Those factors includes high blood pressure, high blood cholesterol, smoking, overweight/obesity, age, and chronic stress. We therefore examined interactions among age, smoking, and cholesterol (`age0:smokerf`, `age0:cholmmol` and `cholmmol:smokerf`), as well as combined effects of BMI with cholesterol and blood pressure (`cholmmol:bmi` and `sbp10:bmi`). Lastly, we tested interactions involving corneal arcus as it is a visible marker of lipid deposition associated with atherosclerosis, whose predictive value may vary with age or blood pressure (`age0:arcus0` and `sbp10:arcus0`).
+
+```{r interactions evaluation, echo=TRUE}
+# Central hypothesis : age x behaviour-type (person type A or B -> dibpat0f)
+m_int_age0_dibpat0f <- glm(chd69 ~ age0*dibpat0f+ cholmmol + sbp10 + bmi + smokerf + arcus0,
+                           data=dc, family=binomial)
+# Multiplied effect from major factors : 
+# age*smoking 
+m_int_age0_smokerf <- glm(chd69 ~ age0*smokerf + cholmmol + sbp10 + bmi + arcus0 + dibpat0f,
+                           data=dc, family=binomial)
+# age*cholesterol
+m_int_age0_cholmmol <- glm(chd69 ~ age0*cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+                           data=dc, family=binomial)
+# cholesterol*smoking 
+m_int_cholmmol_smokerf <- glm(chd69 ~ age0 + cholmmol*smokerf + bmi + sbp10 + arcus0 + dibpat0f,
+                              data=dc, family=binomial)
+# blood pressure*bmi
+m_int_sbp10_bmi <- glm(chd69 ~ age0 + cholmmol + sbp10*bmi + smokerf + arcus0 + dibpat0f,
+                       data = dc, family = binomial)
+# blood pressure*corneal arcus
+m_int_sbp10_arcus0 <- glm(chd69 ~ age0 + cholmmol + sbp10*arcus0 + bmi + smokerf + dibpat0f,
+                       data = dc, family = binomial)
+# cholesterol*bmi
+m_int_cholmmol_bmi <- glm(chd69 ~ age0 + cholmmol*bmi+ arcus0 + sbp10 + dibpat0f + smokerf,
+                          data=dc, family=binomial)
+# age*corneal arcus 
+m_int_age0_arcus0 <- glm(chd69 ~ age0*arcus0 + cholmmol + sbp10 + bmi + smokerf + dibpat0f,
+                         data = dc, family = binomial)
+```
+
+
+``` {r interactions table, echo=FALSE}
+## Result for interactions : 
+aic_int <- AIC(m_cont, m_int_age0_dibpat0f, m_int_age0_smokerf, m_int_age0_cholmmol, m_int_cholmmol_smokerf,
+    m_int_sbp10_bmi, m_int_sbp10_arcus0, m_int_cholmmol_bmi, m_int_age0_arcus0)
+rownames(aic_int) <- c(
+  "Base model",
+  "age0 x dibpat0f",
+  "age0 x smokerf",
+  "age0 x cholmmol",
+  "cholmmol x smokerf",
+  "sbp10 x bmi",
+  "sbp10 x arcus0",
+  "cholmmol x bmi",
+  "age0 x arcus0"
+)
+aic_int <- aic_int[c(1, 1 + order(aic_int$AIC[-1])), ]
+
+knitr::kable(aic_int, digits = 2, caption = "AIC model comparison for candidate two-way interactions")
+``` 
+
+From Table 4, four interaction terms (`cholmmol:bmi`, `age0:arcus0`, `sbp10:bmi`, and `sbp10:arcus0`) achieved a lower AIC than the base model (1594.23). We thus performed likelihood ratio tests (using `anova(..., test = "Chisq")`) against the base model at the $\alpha = 0.05$ significance level to check whether these interactions significantly improved model fit. While `sbp10:bmi` and `sbp10:arcus0` were not statistically significant (with respective p-values of 0.05976 and 0.09424), both `cholmmol:bmi` and `age0:arcus0` significantly improved the model (with p-values of 0.004887 and 0.03845). Therefore, we retained these two interactions to evaluate them together in a combined model (`m_int`), while avoiding excessive interaction terms to limit the risk of overfitting. 
+```{r both interactions, echo=TRUE}
+m_int <- update(m_cont, . ~ . + age0:arcus0 + cholmmol:bmi)
+```
+
+``` {r both interactions table, echo=FALSE}
+## Result for interactions : 
+aic_both <- AIC(m_cont, m_int_cholmmol_bmi, m_int_age0_arcus0, m_int)
+rownames(aic_both) <- c(
+  "Base model",
+  "cholmmol x bmi",
+  "age0 x arcus0", 
+  "With the 2 interactions"
+)
+
+knitr::kable(aic_both, digits = 2, caption = "AIC model comparison for 2 two-way interactions")
+``` 
+
+From Table 5, combining both interactions (`cholmmol:bmi` and `age0:arcus0`) in `m_int` achieved the lowest AIC (1586.07, df = 10), improving upon the base model (1594.23) as well as both single-interaction models (`cholmmol:bmi` at 1588.31 and `age0:arcus0` at 1591.94). We performed likelihood ratio tests comparing m_int against each single-interaction model (`anova(m_int_cholmmol_bmi, m_int, test = "Chisq")` and `anova(m_int_age0_arcus0, m_int, test = "Chisq")`), which confirmed that both interactions combined improve the model fit (as respective p-values are 0.03959 and 0.005023, both under significance level $\alpha = 0.05$). Finally, `drop1(m_int, test = "Chisq")` confirmed that both interaction terms and the remaining main effects contribute significantly to the model and that removing any term would increase the AIC. Therefore, we selected m_int as our final prediction model.
+
+## Risk prediction
+
+Using our final selected logistic regression model (`f_model`), we calculated the predicted probability (risk) of coronary heart disease for every individual in the complete-case dataset (`dc`) and added it as a new variable, `dc$risk`.
+
+```{r predicted risk, echo=TRUE}
+f_model <- chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f + age0:arcus0 + cholmmol:bmi
+fit     <- glm(f_model, data = dc, family = binomial)
+dc$risk <- fitted(fit)
+```
+
+``` {r predicted risk table, echo=FALSE}
+knitr::kable(t(unclass(summary(dc$risk))),
+  digits = 4, caption = "Summary of predicted CHD risk")
+```
+
+The predicted CHD risks range from 0.16% to 55.80%, with a median of 5.70% (IQR: 2.91%–10.74%) and a mean of 8.09%. As expected for a logistic regression model with an intercept fitted on the development data, the mean predicted risk (`mean(dc$chd69)` = 8.09%) matches the overall observed CHD prevalence in the cohort (8.09%). 
+
+## Declaration of AI use
+
+During the preparation of this work, the authors used GPT-5 Auto (Open AI, https://chat.openai.com/) to fix syntax and logistical errors in the code as well as Gemini (Version 3.1 Pro, https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-pro) to improve spelling and grammar in the report. After using this tool, the authors reviewed and edited the content and take full responsibility for the content of the work. 
+
+
+## Bibliography 
+
+
