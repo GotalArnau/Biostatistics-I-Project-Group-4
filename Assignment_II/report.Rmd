@@ -1,5 +1,5 @@
 ---
-title: 'Assignment 2 : IClinical prediction models'
+title: 'Assignment 2 : Clinical prediction models'
 author:
   - "Group 4:"
   - "Isak Truedson"
@@ -37,7 +37,7 @@ library(dplyr)
 
 Since the predicted outcome value for coronary heart disease (`chd69` for CHD here) has either a binary yes or no value depending on the presence or absence of CHD, we found that a logistic regression model is the most appropriate model type. Indeed, logistic regression models the log-odds of `chd69` and directly outputs individual predicted probabilities bounded between 0 and 1. 
 
-To choose our predictors, we fit a base additive logistic model on seven pre-specified predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf`, `arcus0`, and `dibpat0f`), which are clinically established cardiovascular risk factors in the Western Collaborative Group Study (WCGS) cohort. We then evaluated each predictor's individual contribution to check if there are statistically significant (where $p < 0.05$) and if removing any of them decreases the AIC to improve the predictions. We used the `drop1()` built-in function to perform drop-one likelihood
+To choose our predictors, we fit a base additive logistic model on seven pre-specified predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf`, `arcus0`, and `dibpat0f`), which are clinically established cardiovascular risk factors in the Western Collaborative Group Study (WCGS) cohort. We then evaluated each predictor's individual contribution to check if they are statistically significant (where $p < 0.05$) and if removing any of them decreases the AIC to improve the predictions. We used the `drop1()` built-in function to perform drop-one likelihood
 ratio tests.
 
 ```{r predictors evaluation, echo=TRUE}
@@ -101,16 +101,20 @@ Four out of the seven predictors are continuous
 # - Non-linear terms 
 # test only on continuous variables : age0, cholmmol, sbp10, bmi
 # age0
-m_nl_age0 <- glm(chd69 ~ age0 + I(age0^2) + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+m_nl_age0 <- glm(chd69 ~ age0 + I(age0^2) + cholmmol + sbp10 + bmi + smokerf 
+                 + arcus0 + dibpat0f,
                  data=dc, family=binomial)
 # cholmmol
-m_nl_cholmmol <- glm(chd69 ~ age0 + cholmmol + I(cholmmol^2) + sbp10 + bmi + smokerf + arcus0 + dibpat0f,
+m_nl_cholmmol <- glm(chd69 ~ age0 + cholmmol + I(cholmmol^2) + sbp10 + bmi + smokerf 
+                     + arcus0 + dibpat0f,
                   data=dc, family=binomial)
 # sbp10
-m_nl_sbp10 <- glm(chd69 ~ age0 + cholmmol + sbp10 + I(sbp10^2) + bmi + smokerf + arcus0 + dibpat0f,
+m_nl_sbp10 <- glm(chd69 ~ age0 + cholmmol + sbp10 + I(sbp10^2) + bmi + smokerf 
+                  + arcus0 + dibpat0f,
                  data=dc, family=binomial)
 # bmi 
-m_nl_bmi <- glm(chd69 ~ age0 + cholmmol + sbp10 + bmi + I(bmi^2) + smokerf + arcus0 + dibpat0f,
+m_nl_bmi <- glm(chd69 ~ age0 + cholmmol + sbp10 + bmi + I(bmi^2) + smokerf 
+                + arcus0 + dibpat0f,
                  data=dc, family=binomial)
 ```
 
@@ -129,7 +133,7 @@ knitr::kable(aic_nl, digits = 2, caption = "AIC model comparison for non linear 
 From Table 3, only a quadratic term for `cholmmol` had a better AIC than the base model. We thus performed an ANOVA test to check if it significantly improved the model (with `anova(m_cont, m_nl_cholmmol, test = "Chisq")`). However, its p-value of 0.1405 was superior to $\alpha = 0.05$, so linear terms were retained for all continuous predictors. We decided not to test more complex non-linear functions (such as cubic terms) as adding extra degrees of freedom with a relatively limited number of CHD events (with around 255 CHD events here) would increase the risk of overfitting.
 
 
-Finally, we evaluated the predictive performance of eight clinically plausible two-way interactions. Following the central hypothesis of the WCGS cohort, we first tested age0:dibpat0f to assess whether the CHD risk associated with Type A behaviour varies with age. According to the @USNHLBI report, CHD develops as multiple risk factors accumulate and interact to promote atherosclerosis or other heart or blood vessels disease. Those factors includes high blood pressure, high blood cholesterol, smoking, overweight/obesity, age, and chronic stress. We therefore examined interactions among age, smoking, and cholesterol (`age0:smokerf`, `age0:cholmmol` and `cholmmol:smokerf`), as well as combined effects of BMI with cholesterol and blood pressure (`cholmmol:bmi` and `sbp10:bmi`). Lastly, we tested interactions involving corneal arcus as it is a visible marker of lipid deposition associated with atherosclerosis, whose predictive value may vary with age or blood pressure (`age0:arcus0` and `sbp10:arcus0`).
+Finally, we evaluated the predictive performance of eight clinically plausible two-way interactions. Following the central hypothesis of the WCGS cohort, we first tested age0:dibpat0f to assess whether the CHD risk associated with Type A behaviour varies with age. According to the @USNHLBI report, CHD develops as multiple risk factors accumulate and interact to promote atherosclerosis or other heart or blood vessels disease. Those factors include high blood pressure, high blood cholesterol, smoking, overweight/obesity, age, and chronic stress. We therefore examined interactions among age, smoking, and cholesterol (`age0:smokerf`, `age0:cholmmol` and `cholmmol:smokerf`), as well as combined effects of BMI with cholesterol and blood pressure (`cholmmol:bmi` and `sbp10:bmi`). Lastly, we tested interactions involving corneal arcus as it is a visible marker of lipid deposition associated with atherosclerosis, whose predictive value may vary with age or blood pressure (`age0:arcus0` and `sbp10:arcus0`).
 
 ```{r interactions evaluation, echo=TRUE}
 # Central hypothesis : age x behaviour-type (person type A or B -> dibpat0f)
@@ -200,12 +204,13 @@ knitr::kable(aic_both, digits = 2, caption = "AIC model comparison for 2 two-way
 
 From Table 5, combining both interactions (`cholmmol:bmi` and `age0:arcus0`) in `m_int` achieved the lowest AIC (1586.07, df = 10), improving upon the base model (1594.23) as well as both single-interaction models (`cholmmol:bmi` at 1588.31 and `age0:arcus0` at 1591.94). We performed likelihood ratio tests comparing m_int against each single-interaction model (`anova(m_int_cholmmol_bmi, m_int, test = "Chisq")` and `anova(m_int_age0_arcus0, m_int, test = "Chisq")`), which confirmed that both interactions combined improve the model fit (as respective p-values are 0.03959 and 0.005023, both under significance level $\alpha = 0.05$). Finally, `drop1(m_int, test = "Chisq")` confirmed that both interaction terms and the remaining main effects contribute significantly to the model and that removing any term would increase the AIC. Therefore, we selected m_int as our final prediction model.
 
-## Risk prediction
+## c. Risk prediction
 
 Using our final selected logistic regression model (`f_model`), we calculated the predicted probability (risk) of coronary heart disease for every individual in the complete-case dataset (`dc`) and added it as a new variable, `dc$risk`.
 
 ```{r predicted risk, echo=TRUE}
-f_model <- chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f + age0:arcus0 + cholmmol:bmi
+f_model <- chd69 ~ age0 + cholmmol + sbp10 + bmi + smokerf + arcus0 + dibpat0f +
+  age0:arcus0 + cholmmol:bmi
 fit     <- glm(f_model, data = dc, family = binomial)
 dc$risk <- fitted(fit)
 ```
@@ -215,7 +220,7 @@ knitr::kable(t(unclass(summary(dc$risk))),
   digits = 4, caption = "Summary of predicted CHD risk")
 ```
 
-The predicted CHD risks range from 0.16% to 55.80%, with a median of 5.70% (IQR: 2.91%–10.74%) and a mean of 8.09%. As expected for a logistic regression model with an intercept fitted on the development data, the mean predicted risk (`mean(dc$chd69)` = 8.09%) matches the overall observed CHD prevalence in the cohort (8.09%). 
+The predicted CHD risks range from 0.16% to 55.80%, with a median of 5.70% (IQR: 2.91%–10.74%) and a mean of 8.09%. As expected for a logistic regression model with an intercept fitted on the development data, the mean predicted risk (`mean(dc$risk)` = 8.09%) matches the overall observed CHD prevalence in the cohort (`mean(dc$chd69)` = 8.09%). 
 
 ## Declaration of AI use
 
