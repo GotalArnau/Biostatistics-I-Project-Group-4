@@ -266,26 +266,26 @@ mean(dc$chd69)
 
 
 # #  4. Discrimination ----------------------------------------------------------------
-# # a. ROC curve and AUC with 95% CI
-# rp <- roc_points(dc$chd69, dc$risk)
-# plot(1 - rp$spec, rp$sens, type = "l", lwd = 2, col = "red", xlab = "1 - specificity", ylab = "Sensitivity", main = "ROC curve")
-# abline(0, 1, lty = 3)
-# auc_app <- auc(dc$chd69, dc$risk)
-# ci_app  <- auc_ci(dc$chd69, dc$risk)
-# c(AUC = auc_app, ci_app)
-# 
-# # b. Threshold that maximises sensitivity + specificity
-# best <- rp[which.max(rp$youden), ]
-# best
-# points(1 - best$spec, best$sens, pch = 16, col = "green", cex = 1.5)
-# 
-# # c. Optimism-corrected AUC, 200 bootstrap repetitions (your boot_optimism)
-# bo <- boot_optimism(f_model, dc, B = 200)
-# c(apparent = bo$apparent, optimism = bo$optimism, corrected = bo$corrected)
-# ci_adj <- ci_app - bo$optimism      # 95% CI: the apparent interval shifted by the mean optimism
-# ci_adj
-# # TODO: is there a difference between the apparent and the corrected AUC? Why (or why not)?
-# 
+# a. ROC curve and AUC with 95% CI
+rp <- roc_points(dc$chd69, dc$risk)
+plot(1 - rp$spec, rp$sens, type = "l", lwd = 2, col = "lightblue", xlab = "1 - Specificity", ylab = "Sensitivity", main = "ROC curve")
+abline(0, 1, lty = 3)
+auc_app <- auc(dc$chd69, dc$risk)
+ci_app  <- auc_ci(dc$chd69, dc$risk)
+c(AUC = auc_app, ci_app)
+
+# b. Threshold that maximises sensitivity + specificity
+best <- rp[which.max(rp$youden), ]
+best
+points(1 - best$spec, best$sens, pch = 16, col = "green", cex = 1.5)
+
+# c. Optimism-corrected AUC, 200 bootstrap repetitions (your boot_optimism)
+bo <- boot_optimism(f_model, dc, B = 200)
+c(apparent = bo$apparent, optimism = bo$optimism, corrected = bo$corrected)
+ci_adj <- ci_app - bo$optimism      # 95% CI: the apparent interval shifted by the mean optimism
+ci_adj
+# TODO: is there a difference between the apparent and the corrected AUC? Why (or why not)?
+
 # # d. 10-fold cross-validation (your cv_auc)
 # cv <- cv_auc(f_model, dc, K = 10)
 # c(apparent = auc_app, bootstrap_corrected = bo$corrected, cv10 = cv$auc)
