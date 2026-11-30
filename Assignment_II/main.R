@@ -85,20 +85,28 @@ nb_all <- function(y, pt) { prev <- mean(y); prev - (1 - prev) * pt / (1 - pt) }
 # }
 # 
 # # Optimism-corrected AUC by bootstrap. The WHOLE modelling step is repeated in every bootstrap sample.
-# boot_optimism <- function(formula, data, B = 200) {
-#   yname <- all.vars(formula)[1]
-#   fit   <- glm(formula, data = data, family = binomial)
-#   app   <- auc(data[[yname]], fitted(fit))       # apparent AUC (given)
-#   opt   <- numeric(B)
-#   for (b in seq_len(B)) {
-#     # TODO a) draw a bootstrap sample of the rows (with replacement)
-#     # TODO b) refit the model on the bootstrap sample
-#     # TODO c) AUC of that model on the bootstrap sample
-#     # TODO d) AUC of the same model on the ORIGINAL data (use predict(..., newdata = data, type = "response"))
-#     # TODO e) opt[b] <- (c) - (d)
-#   }
-#   list(apparent = app, optimism = mean(opt), corrected = app - mean(opt), optimism_b = opt)
-# }
+boot_optimism <- function(formula, data, B = 200) {
+  yname <- all.vars(formula)[1]
+  fit   <- glm(formula, data = data, family = binomial)
+  app   <- auc(data[[yname]], fitted(fit))       # apparent AUC (given)
+  opt   <- numeric(B)
+  for (b in seq_len(B)) {
+    # TODO a) draw a bootstrap sample of the rows (with replacement)
+    i <- sample(nrow(data), replace = TRUE) 
+    db <- data[i, ]
+    # TODO b) refit the model on the bootstrap sample
+    fit_bootstrap <- glm(formula, data = db, family = binomial) 
+    db$risk <- fitted(fit_bootstrap)
+    # TODO c) AUC of that model on the bootstrap sample
+    auc_boostrap <- auc(db$chd69, db$risk) 
+    # TODO d) AUC of the same model on the ORIGINAL data (use predict(..., newdata = data, type = "response"))
+    p_original <- predict(fit_bootstrap, newdata = data, type = "response") 
+    auc_original <- auc(data$chd69, p_original)
+    # TODO e) opt[b] <- (c) - (d)
+    opt[b] <- auc_boostrap - auc_original
+  }
+  list(apparent = app, optimism = mean(opt), corrected = app - mean(opt), optimism_b = opt)
+}
 # 
 # # K-fold cross-validation with pooled out-of-fold predictions; return the AUC and the predictions
 # cv_auc <- function(formula, data, K = 10) {
@@ -284,7 +292,6 @@ bo <- boot_optimism(f_model, dc, B = 200)
 c(apparent = bo$apparent, optimism = bo$optimism, corrected = bo$corrected)
 ci_adj <- ci_app - bo$optimism      # 95% CI: the apparent interval shifted by the mean optimism
 ci_adj
-# TODO: is there a difference between the apparent and the corrected AUC? Why (or why not)?
 
 # # d. 10-fold cross-validation (your cv_auc)
 # cv <- cv_auc(f_model, dc, K = 10)
