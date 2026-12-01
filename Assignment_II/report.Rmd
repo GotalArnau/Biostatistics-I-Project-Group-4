@@ -7,7 +7,10 @@ author:
   - "Arnau Gómez Català"
   - "Charlotte Carmen Ravelomanana Gonzalo"
   - "Aleksandr Terranova Chtyleva"
-output: pdf_document
+output:
+  bookdown::pdf_document2:
+    toc: false
+    number_sections: false
 bibliography: references.bib
 link-citations: true
 header-includes:
@@ -25,11 +28,70 @@ knitr::opts_chunk$set(
   fig.align = "center"
 )
 source("main.R")
-library(ggplot2)
-library(dplyr)
+library(tidyverse)
+
 ```
 
 # Introduction
+Coronary heart disesase (CHD) causes one-third of all deaths in people older than 35 years of age [@ATM10896]. In this report we aim to develop a proof-of-concept clinical prediction model for the risk of CHD. Having such a model would help us assess risk among patients and to better provide effective treatment.
+
+# 1. Table 1
+In Table 1, 
+```{r}
+library(gtsummary)
+library(kableExtra)
+
+dc |>
+  mutate(
+    arcus0   = factor(arcus0,   levels = c(0, 1),     labels = c("None", "Present")),
+    chd69    = factor(chd69,    levels = c(0, 1),     labels = c("No CHD", "CHD")),
+    dibpat0f = factor(dibpat0f, levels = c("B", "A"), labels = c("Type B", "Type A"))
+  ) |>
+  select(age0, cholmmol, sbp10, bmi, smokerf, arcus0, dibpat0f, chd69) |>
+  tbl_summary(
+    by        = chd69,
+    type      = all_categorical() ~ "categorical",
+    statistic = list(
+      all_continuous()  ~ "{mean} ({sd})",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    digits    = list(
+      all_continuous()  ~ 2,
+      all_categorical() ~ c(0, 1)
+    ),
+    label     = list(
+      age0     ~ "Age (years)",
+      cholmmol ~ "Cholesterol (mmol/L)",
+      sbp10    ~ "Systolic blood pressure (10 mm Hg)",
+      bmi      ~ "BMI (kg/m²)",
+      smokerf  ~ "Smoker",
+      arcus0   ~ "Corneal arcus",
+      dibpat0f ~ "Behavior pattern"
+    )
+  ) |>
+  add_overall() |>
+  bold_labels() |>
+  modify_header(
+    label ~ "**Characteristic**",
+    all_stat_cols(stat_0 = FALSE) ~ "**{level}**  \nN = {n} ({style_percent(p, digits = 1)}%)"
+  ) |> 
+  remove_footnote_header() |>
+  as_kable_extra(
+    booktabs = TRUE,
+    linesep  = "",
+    caption  = "Baseline characteristics stratified by CHD event"
+  ) |>
+  kable_styling(latex_options = "hold_position") |>
+  footnote(
+    general = "Continuous variables are presented as mean (SD); categorical variables as n (%).",
+    general_title = "Note: ",
+    footnote_as_chunk = TRUE
+  )
+```
+
+
+# 2. Overall risk or overall rate
+
 
 # 3. Model construction 
 
@@ -62,7 +124,7 @@ knitr::kable(
 )
 ```
 
-From Table 1, we conclude that six of the seven predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf` and `dibpat0f`) are statistically significant (with all $p < 0.05$) and where removing any of them increases the AIC. However, although `arcus0` is not statistically significant on its own in the additive model ($p = 0.127$), removing it also increases the AIC (from 1594.2 to 1594.6). We thus chose to retain all seven predictors to improve the AIC and performance of our prediction model. 
+From Table 2, we conclude that six of the seven predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf` and `dibpat0f`) are statistically significant (with all $p < 0.05$) and where removing any of them increases the AIC. However, although `arcus0` is not statistically significant on its own in the additive model ($p = 0.127$), removing it also increases the AIC (from 1594.2 to 1594.6). We thus chose to retain all seven predictors to improve the AIC and performance of our prediction model. 
 
 ## b. Categorical variables, non-linear terms, and interactions 
 
@@ -92,7 +154,7 @@ rownames(aic_age) <- c(
 knitr::kable(aic_age, digits = 2, caption = "AIC model comparison for patients age variable type")
 ``` 
 
-From Table 2, we chose to keep the continuous values for patients' age as the AIC for this model was below the one with categorical values (`r round(AIC(m_cont), 2)` < `r round(AIC(m_cat), 2)` ). We then based the following model tests on `age0`.
+From Table 3, we chose to keep the continuous values for patients' age as the AIC for this model was below the one with categorical values (`r round(AIC(m_cont), 2)` < `r round(AIC(m_cat), 2)` ). We then based the following model tests on `age0`.
 
 Four out of the seven predictors are continuous
 (`age0`, `cholmmol`, `sbp10` and `bmi`), we thus individually tested quadratic terms (`I(x^2)`) for each of these predictors in order to assess if there exists non-linear relationships with the log-odds of CHD. 
@@ -130,7 +192,7 @@ rownames(aic_nl) <- c(
 knitr::kable(aic_nl, digits = 2, caption = "AIC model comparison for non linear terms")
 ``` 
 
-From Table 3, only a quadratic term for `cholmmol` had a better AIC than the base model. We thus performed an ANOVA test to check if it significantly improved the model (with `anova(m_cont, m_nl_cholmmol, test = "Chisq")`). However, its p-value of 0.1405 was superior to $\alpha = 0.05$, so linear terms were retained for all continuous predictors. We decided not to test more complex non-linear functions (such as cubic terms) as adding extra degrees of freedom with a relatively limited number of CHD events (with around 255 CHD events here) would increase the risk of overfitting.
+From Table 4, only a quadratic term for `cholmmol` had a better AIC than the base model. We thus performed an ANOVA test to check if it significantly improved the model (with `anova(m_cont, m_nl_cholmmol, test = "Chisq")`). However, its p-value of 0.1405 was superior to $\alpha = 0.05$, so linear terms were retained for all continuous predictors. We decided not to test more complex non-linear functions (such as cubic terms) as adding extra degrees of freedom with a relatively limited number of CHD events (with around 255 CHD events here) would increase the risk of overfitting.
 
 
 Finally, we evaluated the predictive performance of eight clinically plausible two-way interactions. Following the central hypothesis of the WCGS cohort, we first tested age0:dibpat0f to assess whether the CHD risk associated with Type A behaviour varies with age. According to the @USNHLBI report, CHD develops as multiple risk factors accumulate and interact to promote atherosclerosis or other heart or blood vessels disease. Those factors include high blood pressure, high blood cholesterol, smoking, overweight/obesity, age, and chronic stress. We therefore examined interactions among age, smoking, and cholesterol (`age0:smokerf`, `age0:cholmmol` and `cholmmol:smokerf`), as well as combined effects of BMI with cholesterol and blood pressure (`cholmmol:bmi` and `sbp10:bmi`). Lastly, we tested interactions involving corneal arcus as it is a visible marker of lipid deposition associated with atherosclerosis, whose predictive value may vary with age or blood pressure (`age0:arcus0` and `sbp10:arcus0`).
@@ -184,7 +246,7 @@ aic_int <- aic_int[c(1, 1 + order(aic_int$AIC[-1])), ]
 knitr::kable(aic_int, digits = 2, caption = "AIC model comparison for candidate two-way interactions")
 ``` 
 
-From Table 4, four interaction terms (`cholmmol:bmi`, `age0:arcus0`, `sbp10:bmi`, and `sbp10:arcus0`) achieved a lower AIC than the base model (1594.23). We thus performed likelihood ratio tests (using `anova(..., test = "Chisq")`) against the base model at the $\alpha = 0.05$ significance level to check whether these interactions significantly improved model fit. While `sbp10:bmi` and `sbp10:arcus0` were not statistically significant (with respective p-values of 0.05976 and 0.09424), both `cholmmol:bmi` and `age0:arcus0` significantly improved the model (with p-values of 0.004887 and 0.03845). Therefore, we retained these two interactions to evaluate them together in a combined model (`m_int`), while avoiding excessive interaction terms to limit the risk of overfitting. 
+From Table 5, four interaction terms (`cholmmol:bmi`, `age0:arcus0`, `sbp10:bmi`, and `sbp10:arcus0`) achieved a lower AIC than the base model (1594.23). We thus performed likelihood ratio tests (using `anova(..., test = "Chisq")`) against the base model at the $\alpha = 0.05$ significance level to check whether these interactions significantly improved model fit. While `sbp10:bmi` and `sbp10:arcus0` were not statistically significant (with respective p-values of 0.05976 and 0.09424), both `cholmmol:bmi` and `age0:arcus0` significantly improved the model (with p-values of 0.004887 and 0.03845). Therefore, we retained these two interactions to evaluate them together in a combined model (`m_int`), while avoiding excessive interaction terms to limit the risk of overfitting. 
 ```{r both interactions, echo=TRUE}
 m_int <- update(m_cont, . ~ . + age0:arcus0 + cholmmol:bmi)
 ```
