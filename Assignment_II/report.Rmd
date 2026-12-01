@@ -284,6 +284,125 @@ knitr::kable(t(unclass(summary(dc$risk))),
 
 The predicted CHD risks range from 0.16% to 55.80%, with a median of 5.70% (IQR: 2.91%–10.74%) and a mean of 8.09%. As expected for a logistic regression model with an intercept fitted on the development data, the mean predicted risk (`mean(dc$risk)` = 8.09%) matches the overall observed CHD prevalence in the cohort (`mean(dc$chd69)` = 8.09%). 
 
+# 4. Discrimination
+
+## a. ROC curve and AUC
+
+```{r roc-calc}
+rp      <- roc_points(dc$chd69, dc$risk)
+auc_app <- auc(dc$chd69, dc$risk)
+ci_app  <- auc_ci(dc$chd69, dc$risk)
+best    <- rp[which.max(rp$youden), ]
+```
+
+```{r roc-plot, fig.cap = "ROC curve for the CHD69 risk score. The dark point marks the threshold maximising the Youden index.", fig.align = "center", echo=F}
+plot(1 - rp$spec, rp$sens, type = "l", lwd = 2, col = "lightblue",
+     xlab = "1 - Specificity", ylab = "Sensitivity", main = "ROC curve")
+abline(0, 1, lty = 3)
+points(1 - best$spec, best$sens, pch = 16, col = "darkblue", cex = 1.5)
+legend("bottomright", bty = "n",
+       legend = c(sprintf("AUC = %.3f", auc_app),
+                  sprintf("Optimal threshold = %.3f", best$threshold)))
+```
+
+```{r tab-auc, echo=FALSE}
+auc_tab <- data.frame(
+  AUC = auc_app,
+  "Lower CI" = ci_app[1],
+  "Upper CI" = ci_app[2]
+)
+
+knitr::kable(auc_tab,
+             format = "pipe",
+             digits = 4,
+             row.names = FALSE,
+             align = "ccc",
+             col.names = c("AUC", "Lower 95% CI", "Upper 95% CI"),
+             caption = "Unadjusted AUC with 95% confidence interval")
+```
+
+An ROC curve was plotted in Figure \@ref(fig:roc-plot) using the predicted probabilities of CHD. As shown in Table \@ref(tab:tab-auc), the chosen model yielded an AUC of 0.754, with a 95% confidence interval of (0.723, 0.781). This suggests that the model has acceptable discriminatory ability. An AUC of 0.754 implies that the model is 75.4% more likely to assign higher risk to an individual who developed CHD than to an individual who did not. A model which assigns risk randomly would be expected to have an AUC of around 0.5. This suggests our chosen model may be of use in a clinical environment but further testing is required.
+
+## b. Maximizing sensitivity and specificity
+
+```{r tab-thresh, echo=FALSE}
+threshold_table <- data.frame(
+  "Optimal threshold" = best$threshold,
+  "Sensitivity" = best$sens,
+  "Specificity" = best$spec,
+  "Youden index" = best$youden
+)
+
+knitr::kable(threshold_table, digits = 4,
+             col.names = c("Optimal threshold", "Sensitivity",
+                           "Specificity", "Youden index"),
+             caption = "Optimal classification threshold")
+```
+
+In Table \@ref(tab:tab-thresh), we can see that the threshold that maximizes the sum of the specificity and sensitivity is 0.096 which gives us a sensitivity of 0.6654 and specificity of 0.7404. At this threshold, individuals with a predicted risk of CHD of at least 9.6% are classified as cases. The model correctly identifies approximately 66.5% of cases and 74.0% of non-cases. These results suggest that the model has reasonable discriminatory ability, although some misclassification remains.
+
+## c. Optimism and AUC
+
+```{r, echo=T}
+# Optimism-corrected AUC by bootstrap.
+boot_optimism <- function(formula, data, B = 200) {
+  yname <- all.vars(formula)[1]
+  fit   <- glm(formula, data = data, family = binomial)
+  app   <- auc(data[[yname]], fitted(fit))       # apparent AUC (given)
+  opt   <- numeric(B)
+  for (b in seq_len(B)) {
+    # draw a bootstrap sample of the rows (with replacement)
+    i <- sample(nrow(data), replace = TRUE) 
+    db <- data[i, ]
+    # refit the model on the bootstrap sample
+    fit_bootstrap <- glm(formula, data = db, family = binomial) 
+    db$risk <- fitted(fit_bootstrap)
+    # AUC of that model on the bootstrap sample
+    auc_boostrap <- auc(db$chd69, db$risk) 
+    # AUC of the same model on the ORIGINAL data 
+    p_original <- predict(fit_bootstrap, newdata = data, type = "response") 
+    auc_original <- auc(data$chd69, p_original)
+    opt[b] <- auc_boostrap - auc_original
+  }
+  list(apparent = app, optimism = mean(opt), corrected = app - mean(opt), optimism_b = opt)
+}
+```
+
+
+```{r tab-full, echo=FALSE}
+auc_table <- data.frame(
+  Method = c("Unadjusted",
+             "Bootstrap-adjusted"),
+  AUC = c(auc_app, bo$corrected),
+  "Lower CI" = c(ci_app[1], ci_adj[1]),
+  "Upper CI" = c(ci_app[2], ci_adj[2])
+)
+
+knitr::kable(auc_table, digits = 4,
+             row.names = FALSE,
+             col.names = c("Method", "AUC",
+                           "Lower 95% CI", "Upper 95% CI"),
+             caption = "Comparison of unadjusted and internally adjusted AUCs")
+```
+
+In Table \@ref(tab:tab-full) the estimated optimism was calculated using 200 bootstrap repetitions by taking the mean difference between the AUC evaluated on each bootstrap sample and the AUC evaluated on the original dataset using the corresponding bootstrap-fitted model. This resulted in an estimated optimism of `r round(bo$optimism, 4)`.
+
+The bootstrap-adjusted AUC of 0.7451 is slightly lower than the unadjusted AUC of 0.7543. As the difference is small, we can infer that that evaluating the model on the same dataset used to fit it only slightly overestimates its discriminatory performance, indicating limited overfitting. Furthermore, the adjusted 95% confidence interval of (0.7121, 0.7740) suggests that the model retains a reasonable discriminatory ability after correcting for optimism.
+
+
+
+# Question 7
+
+## b. Clinical Relevance and Usefulness
+
+The current model AUC and the corrected AUC indicate that the model shows reasonable discrimination between individuals who develop CHD and those who do not, and therefore has the potential to be of use in a clinical environment.
+
+Most of the model predictors are variables that are easy to obtain during an evaluation by a primary care clinician. Cholesterol requires a blood test but is routinely measured in individuals at risk of CHD, while behaviour type A/B would require a standardized method of assessment. Hence, this model could be relatively simple to integrate into the clinical environment.
+
+It seems most suitable as a tool for primary care doctors to flag individuals at an elevated risk of CHD rather than as a tool for diagnosing or directly deciding treatment for a condition.
+
+The model needs to be tested on data representative of the intended patient population which is of particular concern as the original study population consisted exclusively of middle-aged men recruited in the 1960s. The model should be compared to similar existing cardiovascular risk assessment tools and prove advantageous to justify its implementation in clinical practice.
+
 ## Declaration of AI use
 
 During the preparation of this work, the authors used GPT-5 Auto (Open AI, https://chat.openai.com/) to fix syntax and logistical errors in the code as well as Gemini (Version 3.1 Pro, https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-pro) to improve spelling and grammar in the report. After using this tool, the authors reviewed and edited the content and take full responsibility for the content of the work. 
