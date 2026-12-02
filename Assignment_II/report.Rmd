@@ -29,11 +29,10 @@ knitr::opts_chunk$set(
 )
 source("main.R")
 library(tidyverse)
-
 ```
 
 # Introduction
-Coronary heart disesase (CHD) causes one-third of all deaths in people older than 35 years of age [@ATM10896]. In this report we aim to develop a proof-of-concept clinical prediction model for the risk of CHD. Having such a prognostic model would help practitioners to provide appropriate treatment [@c805cec3-b1ee-30ee-b724-a3563744e7ec]. To do this we use data from The Western Collaborative Group Study (WCGS) on 3154 individuals collected during the years 1960-1961. These individuals were recrutied to be part of the study from 10 California companies. 
+Coronary heart disease (CHD) causes one-third of all deaths in people aged 35 and older [@ATM10896]. In this report, we aim to develop a proof-of-concept clinical prediction model for CHD risk. Such a prognostic model would help practitioners reason about the potential risk of CHD, and in turn help decide on appropriate treatment [@c805cec3-b1ee-30ee-b724-a3563744e7ec]. To do this, we use data from the Western Collaborative Group Study (WCGS) on 3,154 individuals collected in 1960–1961, who were recruited from 10 California companies.
 
 # 1. Table 1
 In Table 1, we present summary statistics for the individuals in our sample.
@@ -45,9 +44,10 @@ dc |>
   mutate(
     arcus0   = factor(arcus0,   levels = c(0, 1),     labels = c("None", "Present")),
     chd69    = factor(chd69,    levels = c(0, 1),     labels = c("No CHD", "CHD")),
-    dibpat0f = factor(dibpat0f, levels = c("B", "A"), labels = c("Type B", "Type A"))
+    dibpat0f = factor(dibpat0f, levels = c("B", "A"), labels = c("Type B", "Type A")),
+    agegroup = factor(agegroup, levels = c("[39,45)","[45,55)","[55,60]"), labels = c("39-45", "45-55", "55-60"))
   ) |>
-  select(age0, cholmmol, sbp10, bmi, smokerf, arcus0, dibpat0f, chd69) |>
+  select(age0, agegroup, cholmmol, sbp10, bmi, smokerf, arcus0, dibpat0f, chd69) |>
   tbl_summary(
     by        = chd69,
     type      = all_categorical() ~ "categorical",
@@ -61,6 +61,7 @@ dc |>
     ),
     label     = list(
       age0     ~ "Age (years)",
+      agegroup ~ "Age group (years)",
       cholmmol ~ "Cholesterol (mmol/L)",
       sbp10    ~ "Systolic blood pressure (10 mm Hg)",
       bmi      ~ "BMI (kg/m²)",
@@ -91,21 +92,21 @@ dc |>
 
 
 # 2. Overall risk or overall rate
-Since we are developing a prediction model for the CHD, this variable is our outcome of interest. Known risk factors for this outcome include, among others: high cholesterol; high blood pressure; smoking; older age; genetic factors: environmental factors, such as, pollution; work-related risk factors such as high stress; lifestyle habits, such as, not getting enough sleep; and specific heart and blood vessel diseases. [@USNHLBI]. We do not have data on all these risk factors in our data set, and will hence use a subset in our model.
+Known risk factors for CHD, our outcome of interest, include high cholesterol, high blood pressure, smoking, older age, genetic factors, environmental factors such as pollution, work-related factors such as high stress, lifestyle habits such as insufficient sleep, and specific cardiovascular diseases [@USNHLBI]. Because the dataset does not capture all of these risk factors, we include only a subset in our model.
 
-In our cohort, the overall prevalence of CHD is 0.0809 [0.0714, 0.0905; Wald type 95% CI].
+In our complete-case cohort of 3,139 individuals (after excluding participants with missing values), the overall prevalence of CHD is 0.0809 (95% Wald-type CI: 0.0714–0.0905).
 
-```{r}
-#
+```{r, echo=TRUE}
+#Prevalence caluculationo
 prevalence <- mean(dc$chd69)
 
+#95% CI
 se <- sqrt(prevalence * (1 - prevalence) / nrow(dc))
 CI <- prevalence + c(-1, 1) * qnorm(0.975) * se
 
-round(CI, digits = 4)
+CI <- round(CI, digits = 4)
 
 ```
-
 
 # 3. Model construction 
 
@@ -403,7 +404,88 @@ In Table \@ref(tab:tab-full) the estimated optimism was calculated using 200 boo
 
 The bootstrap-adjusted AUC of 0.7451 is slightly lower than the unadjusted AUC of 0.7543. As the difference is small, we can infer that that evaluating the model on the same dataset used to fit it only slightly overestimates its discriminatory performance, indicating limited overfitting. Furthermore, the adjusted 95% confidence interval of (0.7121, 0.7740) suggests that the model retains a reasonable discriminatory ability after correcting for optimism.
 
+# Question 5: Calibration
 
+## a. Calibration curve
+
+```{r calib-fit, echo = TRUE}
+cal_stats <- as.numeric(unlist(calib(dc$chd69, dc$risk)))
+```
+
+```{r calib-plot, echo = TRUE, fig.cap = "Calibration curve for the selected CHD risk model on the complete-case cohort."}
+calib_plot(dc$chd69, dc$risk)
+```
+
+In Figure \@ref(fig:calib-plot), the calibration slope is `r round(cal_stats[2], 3)` and the intercept is `r round(cal_stats[1], 3)`.
+
+## b. Baseline model (age group only)
+
+```{r agegroup-model, echo = TRUE}
+agegroup_model <- glm(chd69 ~ agegroup, data = dc, family = binomial)
+fitted_values_agegroup_model <- fitted(agegroup_model)
+auc_agegroup_model <- auc(dc$chd69, fitted_values_agegroup_model)
+```
+
+Using `agegroup` as the sole predictor yields an AUC of `r round(auc_agegroup_model, 4)`.
+
+## c. Testing discrimination
+
+```{r disc-test, echo = TRUE}
+set.seed(123)
+diffs <- replicate(1000, {
+  db <- dc[sample(nrow(dc), replace = TRUE), ]
+  p1 <- fitted(glm(f_model, data = db, family = binomial))
+  p2 <- fitted(glm(agegroup_model, data = db, family = binomial))
+  auc(db$chd69, p1) - auc(db$chd69, p2)
+})
+
+auc_diff <- auc_app - auc_agegroup_model
+auc_diff_ci <- quantile(diffs, c(0.025, 0.975))
+```
+
+```{r tab-disc-compare, echo = FALSE}
+disc_comp_tab <- data.frame(
+  "Full model AUC" = auc_app,
+  "Age-group model AUC" = auc_agegroup_model,
+  "AUC difference" = auc_diff,
+  "Lower 95% CI" = auc_diff_ci[1],
+  "Upper 95% CI" = auc_diff_ci[2]
+)
+
+knitr::kable(
+  disc_comp_tab,
+  booktabs = TRUE,
+  linesep = "",
+  digits = 4,
+  row.names = FALSE,
+  align = "ccccc",
+  col.names = c("Full model AUC", "Age-group model AUC", "Difference", "Lower 95% CI", "Upper 95% CI"),
+  caption = "Bootstrap comparison of apparent AUC between the full model and the age-group-only model"
+) |>
+  kableExtra::kable_styling(latex_options = "hold_position") |>
+  kableExtra::row_spec(0, bold = TRUE)
+```
+
+As shown in Table \@ref(tab:tab-disc-compare), the full multivariable model outperforms the age-group-only model by `r round(auc_diff, 4)` AUC units (95% bootstrap CI: `r round(auc_diff_ci[1], 4)`–`r round(auc_diff_ci[2], 4)`). This difference is significantly different from 0. 
+
+## d. Comparison plot
+
+```{r roc-compare, echo = TRUE, fig.cap = "ROC curves comparing the full multivariable model and the age-group-only baseline model."}
+rp_age <- roc_points(dc$chd69, fitted_values_agegroup_model)
+
+plot(1 - rp$spec, rp$sens,
+     type = "l", lwd = 2, col = "red",
+     xlab = "1 - Specificity", ylab = "Sensitivity",
+     main = "ROC curves: Full model vs. age group only")
+lines(1 - rp_age$spec, rp_age$sens, lwd = 2, col = "blue")
+abline(0, 1, lty = 3)
+legend("bottomright",
+       legend = c(sprintf("Full model (AUC = %.2f)", auc_app),
+                  sprintf("Age group only (AUC = %.2f)", auc_agegroup_model)),
+       col = c("red", "blue"), lwd = 2, bty = "n")
+```
+
+In Figure \@ref(fig:roc-compare) the results of the test presented Table \@ref(tab:tab-disc-compare), can be viusally intuited: the full model performs better. 
 
 # Question 7
 
