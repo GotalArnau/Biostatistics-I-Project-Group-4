@@ -405,18 +405,19 @@ In Table \@ref(tab:tab-full) the estimated optimism was calculated using 200 boo
 The bootstrap-adjusted AUC of 0.7451 is slightly lower than the unadjusted AUC of 0.7543. As the difference is small, we can infer that that evaluating the model on the same dataset used to fit it only slightly overestimates its discriminatory performance, indicating limited overfitting. Furthermore, the adjusted 95% confidence interval of (0.7121, 0.7740) suggests that the model retains a reasonable discriminatory ability after correcting for optimism.
 
 # Question 5: Calibration
+We calibrate a prediction model to make sure its estimated risks can actually be trusted in practice—that a predicted chance of illness reflects how often it truly happens. We then perform some model comparison of our full model comapred to a baseline, in preparation for Question 6.
 
 ## a. Calibration curve
 
 ```{r calib-fit, echo = TRUE}
-cal_stats <- as.numeric(unlist(calib(dc$chd69, dc$risk)))
+cal_stats <- calib(dc$chd69, dc$risk)
 ```
 
 ```{r calib-plot, echo = TRUE, fig.cap = "Calibration curve for the selected CHD risk model on the complete-case cohort."}
 calib_plot(dc$chd69, dc$risk)
 ```
 
-In Figure \@ref(fig:calib-plot), the calibration slope is `r round(cal_stats[2], 3)` and the intercept is `r round(cal_stats[1], 3)`.
+In Figure \@ref(fig:calib-plot), the calibration slope is `r round(cal_stats$slope, 3)` and the intercept is `r round(cal_stats$intercept, 3)`. 
 
 ## b. Baseline model (age group only)
 
