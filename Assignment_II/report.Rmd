@@ -33,10 +33,10 @@ library(tidyverse)
 ```
 
 # Introduction
-Coronary heart disesase (CHD) causes one-third of all deaths in people older than 35 years of age [@ATM10896]. In this report we aim to develop a proof-of-concept clinical prediction model for the risk of CHD. Having such a model would help us assess risk among patients and to better provide effective treatment.
+Coronary heart disesase (CHD) causes one-third of all deaths in people older than 35 years of age [@ATM10896]. In this report we aim to develop a proof-of-concept clinical prediction model for the risk of CHD. Having such a prognostic model would help practitioners to provide appropriate treatment [@c805cec3-b1ee-30ee-b724-a3563744e7ec]. To do this we use data from The Western Collaborative Group Study (WCGS) on 3154 individuals collected during the years 1960-1961. These individuals were recrutied to be part of the study from 10 California companies. 
 
 # 1. Table 1
-In Table 1, 
+In Table 1, we present summary statistics for the individuals in our sample.
 ```{r}
 library(gtsummary)
 library(kableExtra)
@@ -91,6 +91,20 @@ dc |>
 
 
 # 2. Overall risk or overall rate
+Since we are developing a prediction model for the CHD, this variable is our outcome of interest. Known risk factors for this outcome include, among others: high cholesterol; high blood pressure; smoking; older age; genetic factors: environmental factors, such as, pollution; work-related risk factors such as high stress; lifestyle habits, such as, not getting enough sleep; and specific heart and blood vessel diseases. [@USNHLBI]. We do not have data on all these risk factors in our data set, and will hence use a subset in our model.
+
+In our cohort, the overall prevalence of CHD is 0.0809 [0.0714, 0.0905; Wald type 95% CI].
+
+```{r}
+#
+prevalence <- mean(dc$chd69)
+
+se <- sqrt(prevalence * (1 - prevalence) / nrow(dc))
+CI <- prevalence + c(-1, 1) * qnorm(0.975) * se
+
+round(CI, digits = 4)
+
+```
 
 
 # 3. Model construction 
