@@ -148,7 +148,14 @@ report_table(
 )
 ```
 
-From Table \@ref(tab:tab-drop1), we conclude that six of the seven predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf` and `dibpat0f`) are statistically significant (all $p < 0.05$) and that removing any of them increases the AIC. Although `arcus0` is not statistically significant in the additive model ($p = 0.127$), removing it also increases the AIC (from `r round(AIC(m_cont), 2)` to `r round(data_drop1["arcus0", "AIC"], 2)`). We therefore retained all seven predictors to improve the AIC and the performance of our prediction model. 
+From Table \@ref(tab:tab-drop1), we conclude that six of the seven predictors (`age0`, `cholmmol`, `sbp10`, `bmi`, `smokerf` and `dibpat0f`) are statistically significant (all $p < 0.05$) and that removing any of them increases the AIC. Although `arcus0` is not statistically significant in the additive model ($p = 0.127$), removing it also increases the AIC (from `r round(AIC(m_cont), 2)` to `r round(data_drop1["arcus0", "AIC"], 2)`). We therefore retained all seven predictors to improve the AIC and the performance of our prediction model. We can visualize, for exemple, the model with `age` as a continuous variable as follows:
+
+$$
+\begin{aligned}
+\operatorname{logit}(p_i) = \log\left(\frac{p_i}{1 - p_i}\right) &= \beta_0 + \beta_1\,\text{age0}_i + \beta_2\,\text{cholmmol}_i + \beta_3\,\text{sbp10}_i + \beta_4\,\text{bmi}_i\; +\\
+&\quad  \beta_5\,\mathbb{I}(\text{smokerf}_i = \text{Yes}) + \beta_6\,\mathbb{I}(\text{arcus0}_i = \text{Present}) + \beta_7\,\mathbb{I}(\text{dibpat0f}_i = \text{TypeA})
+\end{aligned}
+$$
 
 ## b. Categorical variables, non-linear terms and interactions 
 
@@ -303,7 +310,7 @@ dc$risk <- fitted(fit)
 
 ```{r tab-risk-summary}
 report_table(t(unclass(summary(dc$risk))) * 100,
-             digits = 2, caption = "Summary of predicted CHD risk (%)")
+             digits = 2, caption = "Summary of predicted CHD risk (\\%)")
 ```
 
 The predicted CHD risks range from 0.16% to 55.80%, with a median of 5.70% (IQR: 2.91%–10.74%) and a mean of 8.09%. As expected for a logistic regression model with an intercept fitted on the data it is evaluated on, the mean predicted risk (`mean(dc$risk)` = 8.09%) matches the overall observed CHD prevalence in the dataset (`mean(dc$chd69)` = 8.09%). 
@@ -339,10 +346,10 @@ auc_tab <- data.frame(
 report_table(auc_tab,
              row.names = FALSE,
              col.names = c("AUC", "Lower 95% CI", "Upper 95% CI"),
-             caption = "Unadjusted AUC with 95% CI")
+             caption = "Unadjusted AUC with 95\\% CI")
 ```
 
-An ROC curve was plotted in Figure \@ref(fig:roc-plot) using the predicted risks of CHD. As shown in Table \@ref(tab:tab-auc), the final model yielded an AUC of 0.754 (95% CI: 0.723–0.781). This suggests that the model has acceptable discriminatory ability. An AUC of 0.754 implies that the model is 75.4% more likely to assign higher risk to an individual who developed CHD than to an individual who did not. A model which assigns risk randomly would be expected to have an AUC of around 0.5. This suggests our final model may be of use in a clinical environment, but further testing is required.
+A ROC curve was plotted in Figure \@ref(fig:roc-plot) using the predicted risks of CHD. As shown in Table \@ref(tab:tab-auc), the final model yielded an AUC of 0.754 (95% CI: 0.723–0.781). This suggests that the model has acceptable discriminatory ability. An AUC of 0.754 implies that the model is 75.4% more likely to assign higher risk to an individual who developed CHD than to an individual who did not. A model which assigns risk randomly would be expected to have an AUC of around 0.5. This suggests our final model may be of use in a clinical environment, but further testing is required.
 
 ## b. Threshold maximising sensitivity and specificity
 
@@ -445,6 +452,8 @@ CV_c <- cv_auc(dc, dc$chd69, m_int)
 
 The 10-fold cross-validated AUC is `r round(CV_c, 3)`, compared with an unadjusted AUC of 0.754 and a bootstrap-adjusted AUC of 0.745. The small decrease in AUC under both internal validation methods suggests only a small degree of overfitting in terms of model discrimination.
 
+\newpage
+
 # 5. Calibration
 We calibrate a prediction model to make sure its estimated risks can actually be trusted in practice, that is, that a predicted risk of illness reflects how often the illness truly occurs. We then compare our final model with an age-group model, in preparation for Question 6.
 
@@ -541,7 +550,194 @@ legend("bottomright",
 
 In Figure \@ref(fig:roc-compare), the results of the test presented in Table \@ref(tab:tab-disc-compare) can be visually confirmed: the final model performs better. 
 
+\newpage
+
+# 6. Decision Curve Analysis
+
+## a. Comparison between model by its net benefit
+
+Decision curve analysis (DCA) was performed to assess the potential clinical utility of the final logistic regression model by comparing its net benefit with the two default strategies: treating all individuals and treating none.
+
+Net benefit was calculated as:
+
+$$
+NB=\frac{TP}{N}-\frac{FP}{N}
+\frac{p_t}{1-p_t},
+$$
+
+where `TP` and `FP` denote the number of true positives and false positives, respectively, `N` is the sample size, and `p_t` is the clinical risk threshold. This threshold represents the predicted risk above which an individual would be considered for intervention. The analysis was conducted for thresholds ranging from 1% to 35%. The treat-all strategy assumes that every individual receives the intervention, whereas the treat-none strategy has a net benefit of zero.
+
+```{r, echo = TRUE}
+# Function to calculate net benefit
+net_benefit <- function(y, risk, pt) {
+  predicted_positive <- risk >= pt
+
+  TP <- sum(predicted_positive & y == 1)
+  FP <- sum(predicted_positive & y == 0)
+
+  N <- length(y)
+
+  NB <- (TP / N) - (FP / N) * (pt / (1 - pt))
+
+  return(NB)
+}
+
+# Net benefit of treating everyone
+nb_all <- function(y, pt) {
+
+  prevalence <- mean(y)
+
+  NB_all <- prevalence -
+    (1 - prevalence) * (pt / (1 - pt))
+
+  return(NB_all)
+}
+```
+
+```{r decision-curve, fig.cap = "Decision curve analysis comparing the net benefit of the final model against Treat All and Treat None strategies across risk thresholds."}
+
+pt <- seq(0.01, 0.35, by = 0.001)
+
+dc$risk_age <- fitted_values_agegroup_model
+
+nb <- data.frame(pt = pt,
+                 model = net_benefit(dc$chd69, dc$risk, pt),
+                 agegroup = net_benefit(dc$chd69, dc$risk_age, pt),
+                 all = nb_all(dc$chd69, pt), none = 0)
+
+# Calculate net benefit
+nb <- data.frame(
+  pt = pt,
+  model = sapply(pt, function(x)
+    net_benefit(dc$chd69, dc$risk, x)),
+  agegroup = sapply(pt, function(x)
+    net_benefit(dc$chd69, dc$risk_age, x)),
+  all = sapply(pt, function(x)
+    nb_all(dc$chd69, x)),
+  none = 0
+)
+
+# Full decision curve
+plot(
+  nb$pt, nb$model,
+  type = "l",
+  lwd = 2,
+  col = "red",
+  ylim = range(c(nb$model, -0.05, 0)),
+  xlim = c(0.01, 0.35),
+  xlab = "Risk threshold",
+  ylab = "Net benefit",
+  main = "Decision curve analysis"
+)
+
+lines(nb$pt, nb$all, col = "grey40", lwd = 2)
+abline(h = 0, col = "black", lwd = 2)
+
+legend(
+  "topright",
+  legend = c("Final model", "Treat all", "Treat none"),
+  col = c("red", "grey40", "black"),
+  lwd = 2,
+  bty = "n"
+)
+```
+
+In Figure \@ref(fig:decision-curve) we can see that between thresholds of about $0.02$ and $0.24$–$0.25$, the final model achieves a higher net benefit than both extreme strategies, whereas treating all patients falls below zero around a threshold of $0.08$ and declines sharply as unnecessary interventions accumulate.
+
+Looking closer around the threshold of $0.24$–$0.25$, the final model converges to a net benefit near zero and remains closely aligned with the `reat none` strategy up to $0.35$. Overall, the model offers clear clinical utility over blanket treatment or no treatment across low-to-moderate risk thresholds where decision trade-offs are most relevant.
+
+## b. Comparison of the clinic utility of the models
+
+To identify the range of risk thresholds (`pt`) where the final model provides greater clinical utility than both default strategies (**Treat all** and **Treat none**, where treating none has a net benefit of $0$), we extract the thresholds where `nb$model` exceeds `pmax(nb$all, 0)` and inspect the exact net benefit values at representative low-to-moderate thresholds ($5\%$, $10\%$, and $20\%$):
+
+```{r dca-utility}
+useful_pt <- nb$pt[nb$model > pmax(nb$all, 0)]
+range(useful_pt)
+
+idx <- vapply(c(0.05, 0.10, 0.20), function(th) which.min(abs(nb$pt - th)), integer(1))
+thresholds_tab <- round(nb[idx, ], 4)
+
+report_table(
+  thresholds_tab,
+  row.names = FALSE,
+  col.names = c("Threshold", "Final Model", "Discrete Age Model", "Treat All", "Treat None"), caption = "Net benefit across selected risk thresholds (0.05, 0.10, and 0.20) comparing the final model, the age-group model, treat all, and treat none."
+)
+```
+
+The table \@ref(tab:dca-utility) summarizes the net benefit across three representative risk thresholds ($0.05$, $0.10$, and $0.20$), showing that the final multivariable model consistently outperforms both the discrete age-group model and the two default strategies of treating all or treating none. At a low risk threshold of $0.05$, the final model achieves a net benefit of $0.045$, representing a gain of $+0.013$ over both the discrete age model ($0.032$) and the treat-all strategy ($0.032$), whereas stratifying solely by age group offers no added benefit over treating everyone at this threshold.
+
+As the risk threshold increases, the final model maintains a clear clinical advantage over all competing approaches. At a threshold of $0.10$, the final model yields a net benefit of $0.026$, substantially exceeding the discrete age model ($0.005$), while treating all individuals becomes harmful ($-0.021$). At the higher threshold of $0.20$, the final model still preserves a positive net benefit ($0.005$), whereas the discrete age model drops to $0.000$ (matching the treat-none strategy) and the treat-all strategy falls sharply to $-0.149$.
+
+## c. Comparison between the final model and the age-group model
+
+To evaluate the added clinical value of incorporating continuous age as a variable, the decision curve of the final multivariable model was compared against that of the logistic regression model using categorized age (`agegroup`) as its predictor (introduced in Section 5b).
+
+```{r dca-compare-age, fig.cap="Decision curve analysis comparing the net benefit of the final model against Age-goup model across risk thresholds."}
+dca_plot <- function(with_age = FALSE) {
+
+  plot(
+    nb$pt, nb$model,
+    type = "l",
+    lwd = 2,
+    col = "red",
+    ylim = range(c(nb$model, nb$agegroup,
+                   -0.05, nb$none)),
+    xlab = "Risk threshold",
+    ylab = "Net benefit",
+    main = "Decision curve analysis"
+  )
+
+  # Treat-all strategy
+  lines(nb$pt, nb$all, col = "grey40", lwd = 2)
+
+  # Treat-none strategy
+  abline(h = 0, col = "black", lwd = 2)
+
+  # Age-group-only model
+  if (with_age) {
+    lines(nb$pt, nb$agegroup, col = "blue", lwd = 2)
+  }
+
+  legend(
+    "topright",
+    c(
+      "Final model",
+      if (with_age) "Age-group model",
+      "Treat all",
+      "Treat none"
+    ),
+    col = c(
+      "red",
+      if (with_age) "blue",
+      "grey40",
+      "black"
+    ),
+    lwd = 2,
+    bty = "n"
+  )
+}
+
+# Plot both prediction models
+dca_plot(with_age = TRUE)
+```
+
+As shown in Figure \@ref(fig:dca-compare-age), the final model (red curve) achieves a higher net benefit than the age-group model (blue curve) across virtually the entire clinically relevant threshold range, from approximately $0.02$ up to $0.24$–$0.25$. At very low thresholds up to about $0.05$, the age-group model overlaps almost completely with the treat-all strategy, indicating that categorizing individuals solely by age does not improve clinical decision-making over treating everyone in that range.
+
+Between thresholds of $0.05$ and $0.14$, the age-group model provides a modest positive net benefit over both default strategies, but it remains consistently inferior to the final model and drops to zero (aligning with the treat-none line) around a threshold of $0.14$–$0.15$. By contrast, the final model sustains a positive net benefit nearly ten percentage points higher—up to roughly $0.24$–$0.25$, confirming that modeling continuous age together with additional clinical predictors yields substantially broader clinical utility than age-group stratification alone.
+
 # 7. Discussion
+
+## a. Discussion of the clinical relevance of our model
+
+From a practical point of view, our final multivariable model relies exclusively on accessible, low-cost clinical and demographic measurements (`age`, `cholesterol`, `systolic blood pressure`, `body mass index`, `smoking status`, `corneal arcus`, and `behaviour pattern`) making it straightforward to implement during routine primary care consultations without specialized or invasive testing.
+
+In terms of predictive performance, the model demonstrates acceptable discrimination (bootstrap-adjusted AUC of $0.745$ and 10-fold cross-validated AUC of $0.746$, substantially outperforming age-group stratification alone at $\text{AUC} = 0.629$) and accurate risk estimation across the low-to-moderate risk range (up to approximately $13\%$), where the vast majority of individuals in the cohort fall.
+
+Moreover, decision curve analysis confirms that using the model to guide clinical decisions yields a higher net benefit than both blanket treatment and no treatment across risk thresholds from roughly $0.02$ to $0.24$, making it useful for prioritizing preventive interventions in higher-risk patients without unnecessarily treating those at low risk.
+
+Despite these strengths, several limitations restrict immediate clinical deployment without further validation. First, the model exhibits miscalibration, which could distort shared decision-making or lead to overtreatment in patients assigned very high predicted risks. Second, the WCGS dataset was collected in `1960 - 1961` and consists exclusively of middle-aged employed men ($39$ - $60$ years) from California companies, which severely limits generalization to women, older or younger populations, diverse ethnic groups, and contemporary clinical settings where baseline CHD incidence, smoking prevalence, and preventive treatments have changed markedly.
+
+Finally, although internal validation indicated minimal overfitting, external validation in a contemporary, along with a clear clinical agreement on which risk threshold justifies treatment, would be needed before using the model in everyday practice.
 
 ## b. Clinical relevance and requirements for clinical use
 
