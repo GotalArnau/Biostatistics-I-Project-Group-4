@@ -404,20 +404,77 @@ In Table \@ref(tab:tab-full) the estimated optimism was calculated using 200 boo
 
 The bootstrap-adjusted AUC of 0.7451 is slightly lower than the unadjusted AUC of 0.7543. As the difference is small, we can infer that that evaluating the model on the same dataset used to fit it only slightly overestimates its discriminatory performance, indicating limited overfitting. Furthermore, the adjusted 95% confidence interval of (0.7121, 0.7740) suggests that the model retains a reasonable discriminatory ability after correcting for optimism.
 
+## d. Cross Validation (AUC) 
+
+```{r CV_auc_fun}
+
+cv_auc <- function(dataset, y, model) {
+n <- nrow(dataset)
+ind <- sample(seq_len(n), replace = FALSE)
+groups <- split(ind, rep(1:10, length.out = n))
+auc_cv <- numeric(10)
+
+  for (i in 1:10) {
+    test_indices <- groups[[i]]
+    test  <- dataset[test_indices, , drop = FALSE]
+    train <- dataset[-test_indices, , drop = FALSE]
+
+    fitted_train <- update(model, data = train)
+    p_test <- predict(
+      fitted_train,
+      newdata = test,
+      type = "response"
+    )
+    auc_cv[i] <- auc(y[test_indices], p_test)
+  }
+  mean(auc_cv)
+}
+```
+
+```{r get_auc}
+set.seed(888)
+CV_c <- cv_auc(dc, dc$chd69, m_int)
+```
+The cross validated AUC is 0.7477 the bootstrap adjusted(optimisn corrected) is 0.7451 and the
+Unadjusted (apparent) AUC is 0.7543.The cross validated AUC was 0.7477 compared with an apparent AUC of 0.7543
+and  optimism corrected AUC of 0.7451.The small decrease in AUC observed using both 
+(internal)validation methods suggest small degree of overfitting in terms of model discrimination.
+
 # Question 5: Calibration
 We calibrate a prediction model to make sure its estimated risks can actually be trusted in practice—that a predicted chance of illness reflects how often it truly happens. We then perform some model comparison of our full model comapred to a baseline, in preparation for Question 6.
 
+
 ## a. Calibration curve
 
-```{r calib-fit, echo = TRUE}
-cal_stats <- calib(dc$chd69, dc$risk)
+```{r Calib_curve}
+calib_plot(dc$chd69,dc$risk) 
 ```
+The apparent calibration is good for predicted risks up to approximately 13%. 
+The model then underestimate the risk between 13% and 22% and overestimate the risk above 22%.
 
-```{r calib-plot, echo = TRUE, fig.cap = "Calibration curve for the selected CHD risk model on the complete-case cohort."}
-calib_plot(dc$chd69, dc$risk)
+
+```{r Calib_in_the_large}
+
+calib(dc$chd69,dc$risk) 
 ```
+The calibration intercept is estimated by fitting
+\[
+logit(p_i^*) = \alpha + \widehat{lp}_i = \alpha + \mathbf{x}_i^\top\hat{\boldsymbol{\beta}}
+\]
 
-In Figure \@ref(fig:calib-plot), the calibration slope is `r round(cal_stats$slope, 3)` and the intercept is `r round(cal_stats$intercept, 3)`. 
+the original intercept already maximizes the likelihood on the same data and therefore no further "improvement" is possible.
+therefore $\hat{\alpha}=0$.
+
+The calibration slope(and intercept) is estimated by fitting
+\[
+logit(p_i^*) = \alpha + \gamma\widehat{lp}_i = \alpha + \gamma\mathbf{x}_i^\top\hat{\boldsymbol{\beta}}
+\]
+
+the original parameter estimates already maximize the likelihood neither adjusting the intercept nor rescaling
+the coefficients can improve the fit, using the same data
+Therefore $\hat{\alpha}=0$ and $\hat{\gamma}=1$.
+
+
 
 ## b. Baseline model (age group only)
 
@@ -499,6 +556,15 @@ Most of the model predictors are variables that are easy to obtain during an eva
 It seems most suitable as a tool for primary care doctors to flag individuals at an elevated risk of CHD rather than as a tool for diagnosing or directly deciding treatment for a condition.
 
 The model needs to be tested on data representative of the intended patient population which is of particular concern as the original study population consisted exclusively of middle-aged men recruited in the 1960s. The model should be compared to similar existing cardiovascular risk assessment tools and prove advantageous to justify its implementation in clinical practice.
+
+## c. Clinical Relevance and Usefulness
+
+The apparent calibration curve showed that the model is misscalibrated for $p >12\%$. If predicted risks above 12% are clinically relevant we should investigate possible causes of miscalibration in this region. Clinically relevant risk thresholds should be established in collaboration with clinicians, taking into account the benefits and harms of clinical interventions.
+
+Since the expected benefits and harms of clinical decisions depend on the underlying (actual) probabilities of disease obtaining unbiased risk estimates is important for clinical decision-making. We could , as part of the internal validation, construct a bootstrap optimism corrected calibration curve to assess the accuracy of the predicted risks after accounting for potential overfitting.
+
+Finally the model also should also be externally validated on a representative patient population. 
+
 
 ## Declaration of AI use
 
