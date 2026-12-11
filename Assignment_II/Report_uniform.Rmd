@@ -455,35 +455,43 @@ The 10-fold cross-validated AUC is `r round(CV_c, 3)`, compared with an unadjust
 \newpage
 
 # 5. Calibration
+
 We calibrate a prediction model to make sure its estimated risks can actually be trusted in practice, that is, that a predicted risk of illness reflects how often the illness truly occurs. We then compare our final model with an age-group model, in preparation for Question 6.
 
 
 ## a. Calibration curve
 
+We want to assess whether our model provides predictions that are consistent with the observed data. To do so, we will construct a calibration plot, which will allow us to identify whether the model systematically overestimates or underestimates the risk of developing CHD.
+
 ```{r calib-curve, fig.cap = "Calibration curve of the final model, evaluated on the dataset used to fit it."}
 calib_plot(dc$chd69, dc$risk) 
 ```
 
-As shown in Figure \@ref(fig:calib-curve), the calibration is good for predicted risks up to approximately 13%. The model then underestimates the risk between 13% and 22% and overestimates the risk above 22%.
+We can now compare its predictions visually with those of a perfectly fitted model, that is, an overfitted model that reproduces the observed data exactly. As shown in Figure \@ref(fig:calib-curve), the calibration is good for predicted risks up to approximately 13%. The model then underestimates the risk between 13% and 22% and overestimates the risk above 22%.
+
+We still need to calibrate the intercept and the slope for our model. The calibration intercept allows us to detect systematic overprediction or underprediction, while the calibration slope assesses whether the predictions are too extreme or not extreme enough. Ideally, the intercept should be close to 0 and the slope close to 1.
+
+The calibration intercept is estimated by fitting
+
+$$
+logit(p_i^*) = \alpha + \widehat{lp}_i = \alpha + \mathbf{x}_i^\top\hat{\boldsymbol{\beta}}
+$$
+
+While the calibration slope (and intercept) is estimated by fitting
+
+$$
+logit(p_i^*) = \alpha + \gamma\widehat{lp}_i = \alpha + \gamma\mathbf{x}_i^\top\hat{\boldsymbol{\beta}}
+$$
 
 
 ```{r calib-slope-intercept}
 
 calib(dc$chd69, dc$risk) 
 ```
-The calibration intercept is estimated by fitting
-\[
-logit(p_i^*) = \alpha + \widehat{lp}_i = \alpha + \mathbf{x}_i^\top\hat{\boldsymbol{\beta}}
-\]
 
-The original intercept already maximises the likelihood on the same data, so no further "improvement" is possible. Therefore $\hat{\alpha}=0$.
+The original intercept already maximizes the likelihood on the same data, so no further "improvement" is possible. Therefore $\hat{\alpha}=0$.
 
-The calibration slope (and intercept) is estimated by fitting
-\[
-logit(p_i^*) = \alpha + \gamma\widehat{lp}_i = \alpha + \gamma\mathbf{x}_i^\top\hat{\boldsymbol{\beta}}
-\]
-
-The original parameter estimates already maximise the likelihood, so neither adjusting the intercept nor rescaling the coefficients can improve the fit on the same data. Therefore $\hat{\alpha}=0$ and $\hat{\gamma}=1$.
+The original parameter estimates already maximize the likelihood, so neither adjusting the intercept nor rescaling the coefficients can improve the fit on the same data. Therefore $\hat{\alpha}=0$ and $\hat{\gamma}=1$.
 
 
 

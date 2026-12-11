@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.3)  3 DEC 2026 21:08
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.3)  11 DEC 2026 10:55
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -368,7 +368,7 @@ Package: makecell 2009/08/03 V0.1e Managing of Tab Column Heads and Cells
 ) (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/bookmark/bookmark.sty
 Package: bookmark 2026-10-17 v1.33 PDF bookmarks (HO)
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/hyperref/hyperref.sty
-Package: hyperref 2026-11-03 v7.01t Hypertext links for LaTeX
+Package: hyperref 2026-12-01 v7.01u Hypertext links for LaTeX
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty
 Package: kvsetkeys 2022-10-05 v1.19 Key value parser (HO)
 ) (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty
@@ -404,7 +404,7 @@ Package: stringenc 2019/11/29 v1.12 Convert strings between diff. encodings (HO)
 \Hy@linkcounter=\count330
 \Hy@pagecounter=\count331
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/hyperref/pd1enc.def
-File: pd1enc.def 2026-11-03 v7.01t Hyperref: PDFDocEncoding definition (HO)
+File: pd1enc.def 2026-12-01 v7.01u Hyperref: PDFDocEncoding definition (HO)
 Now handling font encoding PD1 ...
 ... no UTF-8 mapping file for font encoding PD1
 ) (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/generic/intcalc/intcalc.sty
@@ -412,24 +412,24 @@ Package: intcalc 2019/12/15 v1.3 Expandable calculations with integers (HO)
 )
 \Hy@SavedSpaceFactor=\count332
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/hyperref/puenc.def
-File: puenc.def 2026-11-03 v7.01t Hyperref: PDF Unicode definition (HO)
+File: puenc.def 2026-12-01 v7.01u Hyperref: PDF Unicode definition (HO)
 Now handling font encoding PU ...
 ... no UTF-8 mapping file for font encoding PU
 )
-Package hyperref Info: Option `unicode' set `true' on input line 4070.
-Package hyperref Info: Hyper figures OFF on input line 4199.
-Package hyperref Info: Link nesting OFF on input line 4204.
-Package hyperref Info: Hyper index ON on input line 4207.
-Package hyperref Info: Plain pages OFF on input line 4214.
-Package hyperref Info: Backreferencing OFF on input line 4219.
+Package hyperref Info: Option `unicode' set `true' on input line 4069.
+Package hyperref Info: Hyper figures OFF on input line 4198.
+Package hyperref Info: Link nesting OFF on input line 4203.
+Package hyperref Info: Hyper index ON on input line 4206.
+Package hyperref Info: Plain pages OFF on input line 4213.
+Package hyperref Info: Backreferencing OFF on input line 4218.
 Package hyperref Info: Implicit mode ON; LaTeX internals redefined.
-Package hyperref Info: Bookmarks ON on input line 4466.
+Package hyperref Info: Bookmarks ON on input line 4465.
 \c@Hy@tempcnt=\count333
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/url/url.sty
 \Urlmuskip=\muskip18
 Package: url 2013/09/16  ver 3.4  Verb mode for urls, etc.
 )
-LaTeX Info: Redefining \url on input line 4805.
+LaTeX Info: Redefining \url on input line 4807.
 \XeTeXLinkMargin=\dimen268
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/generic/bitset/bitset.sty
 Package: bitset 2019/12/09 v1.3 Handle bit-vector datatype (HO)
@@ -439,20 +439,20 @@ Package: bigintcalc 2019/12/15 v1.5 Expandable calculations on big integers (HO)
 \Fld@menulength=\count334
 \Field@Width=\dimen269
 \Fld@charsize=\dimen270
-Package hyperref Info: Hyper figures OFF on input line 6091.
-Package hyperref Info: Link nesting OFF on input line 6096.
-Package hyperref Info: Hyper index ON on input line 6099.
-Package hyperref Info: backreferencing OFF on input line 6106.
-Package hyperref Info: Link coloring OFF on input line 6111.
-Package hyperref Info: Link coloring with OCG OFF on input line 6116.
-Package hyperref Info: PDF/A mode OFF on input line 6121.
+Package hyperref Info: Hyper figures OFF on input line 6093.
+Package hyperref Info: Link nesting OFF on input line 6098.
+Package hyperref Info: Hyper index ON on input line 6101.
+Package hyperref Info: backreferencing OFF on input line 6108.
+Package hyperref Info: Link coloring OFF on input line 6113.
+Package hyperref Info: Link coloring with OCG OFF on input line 6118.
+Package hyperref Info: PDF/A mode OFF on input line 6123.
 \Hy@abspage=\count335
 \c@Item=\count336
 \c@Hfootnote=\count337
 )
 Package hyperref Info: Driver (autodetected): hpdftex.
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/hyperref/hpdftex.def
-File: hpdftex.def 2026-11-03 v7.01t Hyperref driver for pdfTeX
+File: hpdftex.def 2026-12-01 v7.01u Hyperref driver for pdfTeX
 \Fld@listcount=\count338
 \c@bookmark@seq@number=\count339
 (c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
@@ -630,45 +630,45 @@ Overfull \hbox (7.99359pt too wide) detected at line 532
 <Report_uniform_files/figure-latex/calib-curve-1.pdf, id=216, 433.62pt x 252.945pt>
 File: Report_uniform_files/figure-latex/calib-curve-1.pdf Graphic file (type pdf)
 <use Report_uniform_files/figure-latex/calib-curve-1.pdf>
-Package pdftex.def Info: Report_uniform_files/figure-latex/calib-curve-1.pdf  used on input line 595.
+Package pdftex.def Info: Report_uniform_files/figure-latex/calib-curve-1.pdf  used on input line 597.
 (pdftex.def)             Requested size: 399.31238pt x 232.93222pt.
 [9 <./Report_uniform_files/figure-latex/calib-curve-1.pdf>]
 <Report_uniform_files/figure-latex/roc-compare-1.pdf, id=235, 433.62pt x 252.945pt>
 File: Report_uniform_files/figure-latex/roc-compare-1.pdf Graphic file (type pdf)
 <use Report_uniform_files/figure-latex/roc-compare-1.pdf>
-Package pdftex.def Info: Report_uniform_files/figure-latex/roc-compare-1.pdf  used on input line 682.
+Package pdftex.def Info: Report_uniform_files/figure-latex/roc-compare-1.pdf  used on input line 688.
 (pdftex.def)             Requested size: 399.31238pt x 232.93222pt.
 [10] [11 <./Report_uniform_files/figure-latex/roc-compare-1.pdf>]
-<Report_uniform_files/figure-latex/decision-curve-1.pdf, id=285, 433.62pt x 252.945pt>
+<Report_uniform_files/figure-latex/decision-curve-1.pdf, id=271, 433.62pt x 252.945pt>
 File: Report_uniform_files/figure-latex/decision-curve-1.pdf Graphic file (type pdf)
 <use Report_uniform_files/figure-latex/decision-curve-1.pdf>
-Package pdftex.def Info: Report_uniform_files/figure-latex/decision-curve-1.pdf  used on input line 739.
+Package pdftex.def Info: Report_uniform_files/figure-latex/decision-curve-1.pdf  used on input line 745.
 (pdftex.def)             Requested size: 399.31238pt x 232.93222pt.
-[12 <./Report_uniform_files/figure-latex/decision-curve-1.pdf>]
-<Report_uniform_files/figure-latex/dca-compare-age-1.pdf, id=312, 433.62pt x 252.945pt>
+[12] [13 <./Report_uniform_files/figure-latex/decision-curve-1.pdf>]
+<Report_uniform_files/figure-latex/dca-compare-age-1.pdf, id=318, 433.62pt x 252.945pt>
 File: Report_uniform_files/figure-latex/dca-compare-age-1.pdf Graphic file (type pdf)
 <use Report_uniform_files/figure-latex/dca-compare-age-1.pdf>
-Package pdftex.def Info: Report_uniform_files/figure-latex/dca-compare-age-1.pdf  used on input line 783.
+Package pdftex.def Info: Report_uniform_files/figure-latex/dca-compare-age-1.pdf  used on input line 789.
 (pdftex.def)             Requested size: 399.31238pt x 232.93222pt.
-[13 <./Report_uniform_files/figure-latex/dca-compare-age-1.pdf>] [14] [15] (./Report_uniform.aux)
+[14 <./Report_uniform_files/figure-latex/dca-compare-age-1.pdf>] [15] [16] (./Report_uniform.aux)
  ***********
 LaTeX2e <2026-11-01>
 L3 programming layer <2026-11-26>
  ***********
  ) 
 Here is how much of TeX's memory you used:
- 13981 strings out of 468879
- 222491 string characters out of 5450141
- 661626 words of memory out of 5000000
- 42799 multiletter control sequences out of 15000+600000
+ 13978 strings out of 468879
+ 222452 string characters out of 5450141
+ 661613 words of memory out of 5000000
+ 42795 multiletter control sequences out of 15000+600000
  684962 words of font info for 81 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 88i,15n,93p,1185b,499s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 88i,15n,93p,1185b,638s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx12.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmex10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi7.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmmib10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr12.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr17.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmr7.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy7.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtk10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/lm/lmtti10.pfb><c:/Users/Asus/AppData/Roaming/TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on Report_uniform.pdf (15 pages, 405993 bytes).
+Output written on Report_uniform.pdf (16 pages, 406374 bytes).
 PDF statistics:
- 561 PDF objects out of 1000 (max. 8388607)
- 492 compressed objects within 5 object streams
- 212 named destinations out of 1000 (max. 500000)
+ 565 PDF objects out of 1000 (max. 8388607)
+ 495 compressed objects within 5 object streams
+ 213 named destinations out of 1000 (max. 500000)
  242 words of extra memory for PDF output out of 10000 (max. 10000000)
 
