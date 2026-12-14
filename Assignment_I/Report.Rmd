@@ -363,42 +363,109 @@ combined_data <- rbind(
 
 ```
 
-The predicted incidence rates for both sexes increase monotonically. In women, there is a clear nonlinear relationship between predicted incidence rate and calendar year, with a slower increase around 1995-2000 followed by a stronger increase towards 2022. This decrease in slope is less dramatic in the predicted incidence rates than in the observed incidence rates.
+In Figure 3, the predicted incidence rates for both sexes increase monotonically, with an overall increase of 87.2% in women and 91.8% in men, compared with observed increases of 75.7% and 89.1%, respectively.
 
-In men, the relationship appears almost linear, with less pronounced curvature than in the observed incidence rates. The predicted incidence rate remains higher in women throughout the observed period similarly to in the observed data.
+In women, there is a clear nonlinear relationship between predicted incidence rate and calendar year, with a slower increase during the 1990s followed by a stronger increase towards 2022. The average annual increase in predicted incidence rate was 0.28 cases per 100,000 between 1995 and 2000, compared with 0.59 between 2000 and 2022. This levelling off is less pronounced in the predicted incidence rates than in the observed incidence rates, where the corresponding annual increases were 0.05 and 0.62, respectively.
 
-The LOESS smoother matches the predicted incidence rates closely which is expected as a cubic Poisson regression model produces a smooth trend.
+In men, the relationship appears closer to linear, although some upward curvature is present. The average annual increase in predicted incidence rate was 0.39 between 1995 and 2000 and 0.57 between 2000 and 2022, compared with observed increases of 0.05 and 0.68, respectively. The predicted incidence rate remains higher in women throughout the observed period, consistent with the overall trend in the observed data.
 
-```{r q9 plot 1, fig.cap="Predicted colon cancer incidence rate over calendar year", fig.pos="H"}
-ggplot(predicted_data, aes(x = year, y = predicted_rate)) +
-  geom_line(colour = "red") +
+Overall, the cubic Poisson regression model captures the general increasing trend in incidence rates for both sexes reasonably well but does not fully capture the temporary levelling off during the 1990s. The model also slightly overestimates the overall percentage increase in incidence rates, particularly in women.
+
+```{r echo=F,include=F}
+library(tidyverse)
+
+# 1. Overall percentage increase in incidence rate
+percentage_increase <- combined_data %>%
+  arrange(year) %>%
+  group_by(sex, source) %>%
+  summarise(
+    initial_rate = first(incidence_per_100000),
+    final_rate = last(incidence_per_100000),
+    percentage_increase = 100 * (final_rate / initial_rate - 1),
+    .groups = "drop"
+  )
+
+# 2. Average annual increase in incidence rate
+slopes <- combined_data %>%
+  filter(year %in% c(1995, 2000, 2022)) %>%
+  select(year, sex, source, incidence_per_100000) %>%
+  pivot_wider(
+    names_from = year,
+    values_from = incidence_per_100000
+  ) %>%
+  mutate(
+    slope_1995_2000 = (`2000` - `1995`) / 5,
+    slope_2000_2022 = (`2022` - `2000`) / 22
+  ) %>%
+  select(sex, source, slope_1995_2000, slope_2000_2022)
+
+# 3. Goodness of fit: RMSE and MAE
+fit <- combined_data %>%
+  pivot_wider(
+    id_cols = c(year, sex),
+    names_from = source,
+    values_from = incidence_per_100000
+  ) %>%
+  group_by(sex) %>%
+  summarise(
+    RMSE = sqrt(mean((Observed - Predicted)^2)),
+    MAE = mean(abs(Observed - Predicted)),
+    .groups = "drop"
+  )
+
+# Print results rounded to 2 decimal places
+cat("\n1. Overall percentage increase (%)\n")
+print(percentage_increase %>% 
+        mutate(across(where(is.numeric), ~round(.x, 2))),
+      width = Inf)
+
+cat("\n2. Average annual increase per 100,000\n")
+print(slopes %>% 
+        mutate(across(where(is.numeric), ~round(.x, 2))),
+      width = Inf)
+
+cat("\n3. Goodness of fit (RMSE and MAE)\n")
+print(fit %>% 
+        mutate(across(where(is.numeric), ~round(.x, 2))),
+      width = Inf)
+```
+
+
+```{r q9-plot, fig.cap="Observed and predicted colon cancer incidence rates by sex over calendar year.", fig.pos="H", fig.width=6, fig.height=4}
+
+ggplot(combined_data, aes(x = year,
+                         y = incidence_per_100000,
+                         colour = sex,
+                         linetype = source)) +
+  geom_point(
+    data = subset(combined_data, source == "Observed"),
+    size = 1.5,
+    alpha = 0.5
+  ) +
   geom_smooth(
+    data = subset(combined_data, source == "Observed"),
     method = "loess",
     se = FALSE,
-    colour = "blue"
+    linewidth = 1
   ) +
-  facet_wrap(~sex) +
+  geom_line(
+    data = subset(combined_data, source == "Predicted"),
+    linewidth = 1
+  ) +
+  scale_linetype_manual(values = c("Observed" = "solid",
+                                   "Predicted" = "dashed")) +
   labs(
     x = "Calendar year",
-    y = "Predicted incidence rate per 100,000"
-  ) +
-  theme_minimal()
-
-```
-
-```{r q9 plot 2, fig.cap="Tendency comparison (LOESS): Observed vs Predicted", fig.pos="H"}
-
-ggplot(combined_data, aes(x = year, y = incidence_per_100000, color = source)) +
-  geom_smooth(method = "loess", se = FALSE, linewidth = 1) +
-  facet_wrap(~sex) +
-  scale_color_manual(values = c("Observed" = "green3", "Predicted" = "blue")) +
-  labs(x = "Calendar year",
     y = "Incidence rate per 100,000",
-    color = "Type of data"
+    colour = "Sex",
+    linetype = "Type of data"
   ) +
-  theme_minimal()
-```
+theme(
+  legend.position = "bottom",
+  legend.key.width = grid::unit(1.5, "cm")
+)
 
+```
 
 ## Question 10:
 
