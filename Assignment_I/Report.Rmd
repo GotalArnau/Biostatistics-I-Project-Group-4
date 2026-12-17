@@ -138,8 +138,24 @@ We begin by exploring the number of colon cancer cases in each age group as well
 
 
 ## Question 2
-In graph B in figure 1 we display the development of the number of cases over calendar year for men and women. We clearly see that the number of total cases have increased for both males and females. Around the year 2000 the rate of increase seems to have increased in both sex groups, indicating a non linear increase over the whole period.
+In graph B in figure 1 we display the development of the number of cases over calendar year for men and women. We clearly see that the number of total cases have increased for both males and females,by 148.2% and 126.8%, respectively, between 1970 and 2022 . Around the year 2000 the rate of increase seems to have increased in both sex groups.The average annual increase rose from 16.7 to 50.8 cases among males and from 17.4 to 45.2 cases among females when comparing 1970–2000 with 2000–2022, indicating a non linear increase over the whole period.
 
+
+```{r numbers2, echo = False}
+total_data %>%
+  filter(year %in% c(1970, 2000, 2022)) %>%
+  select(year, sex, total_cases) %>%
+  pivot_wider(names_from = year, values_from = total_cases) %>%
+  mutate(
+    pct_1970_2000 = 100 * (`2000` / `1970` - 1),
+    pct_2000_2022 = 100 * (`2022` / `2000` - 1),
+    pct_1970_2022 = 100 * (`2022` / `1970` - 1),
+    annual_1970_2000 = (`2000` - `1970`) / 30,
+    annual_2000_2022 = (`2022` - `2000`) / 22
+  ) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 1))) %>%
+  print(width = Inf)
+```
 
 ## Question 3
 
