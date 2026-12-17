@@ -222,12 +222,16 @@ There is, however, an issue with these estimates making them inappropriate: $N^{
 
 # Question 6: Plotting incidence rate per 100,000 of colon cancer over calender time
 ggplot(total_data, aes(x = year, y = incidence_per_100000)) +
-  geom_line() +
+  geom_line(aes(colour = "Observed")) +
   geom_smooth(
     method = "loess",
     se = FALSE,
-    colour = "blue"
+    aes(colour = "LOESS (span = 0.75)")
   ) +
+scale_colour_manual(
+    values = c("Observed" = "black",
+               "LOESS (span = 0.75)" = "blue")
+  )+
   facet_wrap(~sex) +
   labs(x = "Calendar year",
     y = "Incidence rate per 100,000"
