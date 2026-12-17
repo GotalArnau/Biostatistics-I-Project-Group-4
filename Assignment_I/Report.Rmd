@@ -134,7 +134,7 @@ In graph B in figure 1 we display the development of the number of cases over ca
 
 ## Question 3
 
-An important aspect to look at is how the age distribution has simultaneously developed over the same period, we do so now. Graph C in figure 1 tells us that the population size has gotten bigger in the older age groups. This is indicated by the darker red shade in older age groups in later years, compared to lighter yellow shades in earlier years. This shows an aging population structure.
+An important aspect to look at is how the age distribution has simultaneously developed over the same period, we do so now. Graph C in Figure 1 tells us that the population size has gotten bigger in the older age groups. This is indicated by the darker red shade in older age groups in later years, compared to lighter yellow shades in earlier years. This shows an aging population structure.
 
 ## Question 4 
 We check if the population file includes the same age groups and calendar years as the data file including the number of cases by running the following code:
@@ -194,7 +194,7 @@ ggplot(total_data, aes(x = year, y = incidence_per_100000)) +
   ) +  theme_minimal()
 ```
 
-The incidence rate for colon cancer has generally been higher in women than in men in the data between 1970-2022, with this difference becoming smaller towards the end of the observed period. A portion of this could be attributed to the difference in age distribution between men and women, with women living 3.3 years longer than men on average in Sweden [@StatsSweden] and colon cancer being most prevalent in older age groups as observed in question 1. However, life expectancy alone cannot explain this difference. To determine whether women are more likely to develop colon cancer than men of the same age it would be necessary to compare the incidence rate between men and women of the same age or implement age-standardization and determine whether the difference is statistically significant.
+In Figure 2, we can see that incidence rate for colon cancer has generally been higher in women than in men in the data between 1970-2022, with this difference becoming smaller towards the end of the observed period. A portion of this could be attributed to the difference in age distribution between men and women, with women living 3.3 years longer than men on average in Sweden [@StatsSweden] and colon cancer being most prevalent in older age groups as observed in question 1. However, life expectancy alone cannot explain this difference. To determine whether women are more likely to develop colon cancer than men of the same age it would be necessary to compare the incidence rate between men and women of the same age or implement age-standardization and determine whether the difference is statistically significant.
 
 Incidence rates of colon cancer has been steadily increasing between 1970 and 2022, although this increase has not been monotone or uniform. Some reasons for this could include an ageing population, improvements diagnostic practices, and changes in disease risks. The average life expectancy in Sweden in 2022 has increased by 8.41 years from 1970 [@GlobalEcon]. Further analysis, especially age-standardization and a greater understanding of the provenance of the data is needed to infer whether colon cancer has been and is becoming more frequent.
 
@@ -278,7 +278,7 @@ $$
 \end{aligned}
 $$
 
-where $r$ is the incidence rate and males are the reference group (male = 0, female = 1).
+where $r$ is the incidence rate and males are the reference group (male = 0, female = 1). The parameter estimates of this model are outlined in Table 1.
 
 The year was modeled as a continuous variable, initially assuming a linear relationship on the logarithmic scale, while sex was included as a categorical variable with male as the reference group.
 
@@ -328,7 +328,7 @@ and the polynomial terms of calendar year, allowing
 the annual changes in incidence rate to differ
 between men and women.
 
-The Poisson regression model predicts an increase in incidence rate from 28.43 to 51.09 per 100,000 women and from 26.49 to 49.20 per 100,000 men between 1970 and 2020. The accuracy of these predictions depends on the assumption that a cubic relationship between calendar year and log incidence rate appropriately describes the observed trends.
+The Poisson regression model predicts an increase in incidence rate from 28.43 to 51.09 per 100,000 women and from 26.49 to 49.20 per 100,000 men between 1970 and 2020 as seen in Table 2. The accuracy of these predictions depends on the assumption that a cubic relationship between calendar year and log incidence rate appropriately describes the observed trends.
 
 ## Question 9
 
@@ -363,13 +363,6 @@ combined_data <- rbind(
 
 ```
 
-In Figure 3, the predicted incidence rates for both sexes increase monotonically, with an overall increase of 87.2% in women and 91.8% in men, compared with observed increases of 75.7% and 89.1%, respectively.
-
-In women, there is a clear nonlinear relationship between predicted incidence rate and calendar year, with a slower increase during the 1990s followed by a stronger increase towards 2022. The average annual increase in predicted incidence rate was 0.28 cases per 100,000 between 1995 and 2000, compared with 0.59 between 2000 and 2022. This levelling off is less pronounced in the predicted incidence rates than in the observed incidence rates, where the corresponding annual increases were 0.05 and 0.62, respectively.
-
-In men, the relationship appears closer to linear, although some upward curvature is present. The average annual increase in predicted incidence rate was 0.39 between 1995 and 2000 and 0.57 between 2000 and 2022, compared with observed increases of 0.05 and 0.68, respectively. The predicted incidence rate remains higher in women throughout the observed period, consistent with the overall trend in the observed data.
-
-Overall, the cubic Poisson regression model captures the general increasing trend in incidence rates for both sexes reasonably well but does not fully capture the temporary levelling off during the 1990s. The model also slightly overestimates the overall percentage increase in incidence rates, particularly in women.
 
 ```{r echo=F,include=F}
 library(tidyverse)
@@ -466,6 +459,13 @@ theme(
 )
 
 ```
+In Figure 3, the predicted incidence rates for both sexes increase monotonically, with an overall increase of 87.2% in women and 91.8% in men, compared with observed increases of 75.7% and 89.1%, respectively.
+
+In women, there is a clear nonlinear relationship between predicted incidence rate and calendar year, with a slower increase during the 1990s followed by a stronger increase towards 2022. The average annual increase in predicted incidence rate was 0.28 cases per 100,000 between 1995 and 2000, compared with 0.59 between 2000 and 2022. This levelling off is less pronounced in the predicted incidence rates than in the observed incidence rates, where the corresponding annual increases were 0.05 and 0.62, respectively.
+
+In men, the relationship appears closer to linear, although some upward curvature is present. The average annual increase in predicted incidence rate was 0.39 between 1995 and 2000 and 0.57 between 2000 and 2022, compared with observed increases of 0.05 and 0.68, respectively. The predicted incidence rate remains higher in women throughout the observed period, consistent with the overall trend in the observed data.
+
+Overall, the cubic Poisson regression model captures the general increasing trend in incidence rates for both sexes reasonably well but does not fully capture the temporary levelling off during the 1990s. The model also slightly overestimates the overall percentage increase in incidence rates, particularly in women.
 
 ## Question 10:
 
@@ -721,12 +721,9 @@ comp_plot <- ggplot(comp_data, aes(x = year, y = rate, color = analysis)) +
 comp_plot
 ```
 
-By comparing the crude and age-standardized rates, the Figure 6 shows that a part of the increase in colon cancer incidence between 1970 and 2022 is driven by the ageing of the Swedish population rather than an increase in other type of risk. In men, the crude incidence rate nearly doubled from approximately 26.5 to 50 per 100,000 between 1970 and 2022, whereas the age-standardized rate increased less, from about 39.5 to 50.5 per 100,000 over the same period. This effect is even clearer in women between 1970 and 2000. While the crude incidence rate rose from around 28 to 39 per 100,000, the age-standardized rate remained stable (around 41 to 43 per 100,000). These observations align with the overall rise in Swedish life expectancy and the longer life expectancy of Swedish women compared to Swedish men, discussed previously in Question 6, but also by the higher prevalence of colon cancer in older age groups (as seen in Question 1). However, in Figure 5, the rise in the age-standardized rate among women after 2000, from roughly 43 to 53 per 100,000 by 2022, can't be explained by population ageing alone and suggests that other factors also play a role.
+By comparing the crude and age-standardized rates, the Figure 5 shows that a part of the increase in colon cancer incidence between 1970 and 2022 is driven by the ageing of the Swedish population rather than an increase in other type of risk. In men, the crude incidence rate nearly doubled from approximately 26.5 to 50 per 100,000 between 1970 and 2022, whereas the age-standardized rate increased less, from about 39.5 to 50.5 per 100,000 over the same period. This effect is even clearer in women between 1970 and 2000. While the crude incidence rate rose from around 28 to 39 per 100,000, the age-standardized rate remained stable (around 41 to 43 per 100,000). These observations align with the overall rise in Swedish life expectancy and the longer life expectancy of Swedish women compared to Swedish men, discussed previously in Question 6, but also by the higher prevalence of colon cancer in older age groups (as seen in Question 1). However, in Figure 4, the rise in the age-standardized rate among women after 2000, from roughly 43 to 53 per 100,000 by 2022, can't be explained by population ageing alone and suggests that other factors also play a role.
 
 ## Question 13 
-Both methods show that incidence increases over time for males and females. 
-The model follows the overall trend. It does not capture all the (noisy) rises and falls including the sharper increase among females during the 2000s and 
-the slower increase among males after around 2010.
 
 ```{r model_standardised_rates_calculation, echo = TRUE}
 
@@ -781,10 +778,12 @@ ggplot(comparison,
     y = "Age standardised incidence per 100 000",
     colour = "Method" ) + theme_minimal() + theme(legend.position = "bottom")
 ```
-
+In Figure 6, both methods show that incidence increases over time for males and females. 
+The model follows the overall trend. It does not capture all the (noisy) rises and falls including the sharper increase among females during the 2000s and 
+the slower increase among males after around 2010.
 
 ## Question 14 
-Our modelling focused on how incidence changed over calendar time and whether these time trends differed by age and sex. We therefore included age–year and sex–year interactions. We omitted the age–sex interaction to  focus on time trends therefore the male to female rate ratio is assumed to be the same across ages within each year. Without controlling for age the predicted male to female incidence rate ratio was $26.49/28.43 = 0.932$ in $1970$ and $49.20/51.09 = 0.963$ in $2020$. Therefore predicted crude incidence was about $6.8\%$ and $3.7\%$ lower among males, respectively. After controlling for age the corresponding ratios were 1.096 and 1.118, that is, higher predicted incidence among males at the same age.Their increase suggests a slightly greater  increase(statistical significance not verified) in incidence among males between these years.eventhough the graphs in Questions 6 and 9 suggest higher overall incidence among females it does not imply higher incidence at the same age.
+Our modelling focused on how incidence changed over calendar time and whether these time trends differed by age and sex. We therefore included age–year and sex–year interactions. We omitted the age–sex interaction to  focus on time trends therefore the male to female rate ratio is assumed to be the same across ages within each year. Without controlling for age the predicted male to female incidence rate ratio was $26.49/28.43 = 0.932$ in $1970$ and $49.20/51.09 = 0.963$ in $2020$. Therefore predicted crude incidence was about $6.8\%$ and $3.7\%$ lower among males, respectively. After controlling for age the corresponding ratios were 1.096 and 1.118, that is, higher predicted incidence among males at the same age. Their increase suggests a slightly greater increase (statistical significance not verified) in incidence among males between these years. Even though the graphs in Questions 6 and 9 suggest higher overall incidence among females it does not imply higher incidence at the same age.
 
 Non-standardised rates are useful when describing the actual incidence in a population. For example a healthcare planner could combine these rates with population size to estimate the  number of colon cancer cases. Age-standardised rates are useful when comparing incidence across calendar years while holding age composition constant. For example, comparing rates in 1970 and 2020 using the same reference population helps assess whether incidence has increased beyond changes attributable to population ageing. 
 
