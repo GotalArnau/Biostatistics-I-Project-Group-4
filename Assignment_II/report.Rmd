@@ -441,8 +441,20 @@ and  optimism corrected AUC of 0.7451.The small decrease in AUC observed using b
 (internal)validation methods suggest small degree of overfitting in terms of model discrimination.
 
 # Question 5: Calibration
-We calibrate a prediction model to make sure its estimated risks can actually be trusted in practice—that a predicted chance of illness reflects how often it truly happens. We then perform some model comparison of our full model comapred to a baseline, in preparation for Question 6.
+To assess calibration we compare the predicted risk of illness
+with the observed proportion of ill individuals across the range
+of predicted risks. We employ a LOWESS smoother with a span of
+$f = 2/3$ to estimate the observed probability of illness as a
+function of the predicted risk.
 
+In addition, individuals are divided into deciles based on their
+predicted risks, and the mean predicted risk is compared with
+the observed proportion of ill individuals within each group.
+Deviations from the diagonal line indicate underestimation or
+overestimation of risk.
+
+We then compare our final model with an age-group model in
+preparation for Question 6.
 
 ## a. Calibration curve
 
