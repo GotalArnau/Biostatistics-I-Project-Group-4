@@ -126,7 +126,7 @@ p3 <- p3  +
   plot_annotation(tag_levels = "A")
 ```
 
-```{r numbers1, echo = False}
+```{r numbers1, echo = FALSE}
 total_data_over_year %>%
   filter(agegroup %in% c("75-79", "85-89")) %>%
   group_by(sex,agegroup) %>%
@@ -141,7 +141,7 @@ We begin by exploring the number of colon cancer cases in each age group as well
 In graph B in figure 1 we display the development of the number of cases over calendar year for men and women. We clearly see that the number of total cases have increased for both males and females,by 148.2% and 126.8%, respectively, between 1970 and 2022 . Around the year 2000 the rate of increase seems to have increased in both sex groups.The average annual increase rose from 16.7 to 50.8 cases among males and from 17.4 to 45.2 cases among females when comparing 1970–2000 with 2000–2022, indicating a non linear increase over the whole period.
 
 
-```{r numbers2, echo = False}
+```{r numbers2, echo = FALSE}
 total_data %>%
   filter(year %in% c(1970, 2000, 2022)) %>%
   select(year, sex, total_cases) %>%
@@ -161,7 +161,7 @@ total_data %>%
 
 An important aspect to look at is how the age distribution has simultaneously developed over the same period, we do so now. Graph C in figure 1 tells us that the population size has gotten bigger in the older age groups. This is indicated by the darker red shade in older age groups in later years, compared to lighter yellow shades in earlier years.The proportion of individuals aged 65–89 increased from 12.3% to 19.0% among males and from 15.3% to 21.9% among females between 1970 and 2022. This shows an aging population structure.
 
-```{r numbers3, echo = False}
+```{r numbers3, echo = FALSE}
 population_data %>%
   filter(year %in% c(1970, 2022)) %>%
   group_by(year, sex) %>%
@@ -234,7 +234,7 @@ ggplot(total_data, aes(x = year, y = incidence_per_100000)) +
   ) +  theme_minimal()
 ```
 
-```{r numbers4, echo = False}
+```{r numbers4, echo = FALSE}
 total_data %>%
   filter(year %in% c(1970, 2022)) %>%
   select(year, sex, incidence_per_100000) %>%
@@ -742,8 +742,11 @@ data_std <- merged_data |>
 
 ```{r question 12 plot, fig.cap="Age-standardized incidence rate of colon cancer over calendar year", fig.pos="H"}
 plot_std <- ggplot(data_std, aes(x = year, y = rate)) +
-  geom_line() +
-  geom_smooth(method = "loess", se = FALSE, colour = "blue") +
+  geom_line(aes(colour = "Observed")) +
+  geom_smooth(method = "loess", se = FALSE, aes(colour = "LOESS (span = 0.75)")) +
+  scale_colour_manual(
+    values = c("Observed" = "black",
+               "LOESS (span = 0.75)" = "blue"))+
   facet_wrap(~sex) +
   labs(x = "Calendar year",
        y = "(Age-standardized) Incidence rate per 100,000"
