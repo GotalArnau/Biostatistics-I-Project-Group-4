@@ -126,7 +126,16 @@ p3 <- p3  +
   plot_annotation(tag_levels = "A")
 ```
 
-We begin by exploring the number of colon cancer cases in each age group as well as by sex. Graph A in figure 1 tells us that the number of cases are greater in the older age groups. There are also some differences between males and females: females have a greater number of cases in the three oldest categories, while males, seemingly, have a greater number of cases in most other age groups. This, by itself, does not entail that women are at a higher risk of having colon cancer.
+```{r numbers1, echo = False}
+total_data_over_year %>%
+  filter(agegroup %in% c("75-79", "85-89")) %>%
+  group_by(sex,agegroup) %>%
+  summarise(total_cases = sum(total_cases))
+```
+
+
+We begin by exploring the number of colon cancer cases in each age group as well as by sex. Graph A in figure 1 tells us that the number of cases are greater in the older age groups,peaking in the 75–79 age group with 17,069 cases among males and 17,552 among females. There are also some differences between males and females: females have a greater number of cases in the three oldest categories,with the largest absolute difference occurring in the 85–89 age group (13,284 females compared with 8,627 males), while males, seemingly, have a greater number of cases in most other age groups. This, by itself, does not entail that women are at a higher risk of having colon cancer.
+
 
 ## Question 2
 In graph B in figure 1 we display the development of the number of cases over calendar year for men and women. We clearly see that the number of total cases have increased for both males and females. Around the year 2000 the rate of increase seems to have increased in both sex groups, indicating a non linear increase over the whole period.
