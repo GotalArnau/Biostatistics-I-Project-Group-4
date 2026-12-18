@@ -408,12 +408,15 @@ The bootstrap-adjusted AUC of 0.745 (95% CI: 0.712–0.774) is slightly lower th
 
 ## d. Cross-validation (AUC) 
 
-```{r cv-auc-fun, echo=TRUE}
+## d. Cross Validation (AUC) 
+
+```{r CV_auc_fun}
+
 cv_auc <- function(dataset, y, model) {
-  n <- nrow(dataset)
-  ind <- sample(seq_len(n), replace = FALSE)
-  groups <- split(ind, rep(1:10, length.out = n))
-  auc_cv <- numeric(10)
+n <- nrow(dataset)
+ind <- sample(seq_len(n), replace = FALSE)
+groups <- split(ind, rep(1:10, length.out = n))
+auc_cv <- numeric(10)
 
   for (i in 1:10) {
     test_indices <- groups[[i]]
@@ -432,18 +435,33 @@ cv_auc <- function(dataset, y, model) {
 }
 ```
 
-```{r cv-auc}
+```{r get_auc}
 set.seed(888)
 CV_c <- cv_auc(dc, dc$chd69, m_int)
 ```
-
-The 10-fold cross-validated AUC is `r round(CV_c, 3)`, compared with an unadjusted AUC of 0.754 and a bootstrap-adjusted AUC of 0.745. The small decrease in AUC under both internal validation methods suggests only a small degree of overfitting in terms of model discrimination.
+The cross validated AUC is 0.7477 the bootstrap adjusted(optimisn corrected) is 0.7451 and the
+Unadjusted (apparent) AUC is 0.7543.The cross validated AUC was 0.7477 compared with an apparent AUC of 0.7543
+and  optimism corrected AUC of 0.7451.The small decrease in AUC observed using both 
+(internal)validation methods suggest small degree of overfitting in terms of model discrimination.
 
 \newpage
 
 # 5. Calibration
 
-We calibrate a prediction model to make sure its estimated risks can actually be trusted in practice, that is, that a predicted risk of illness reflects how often the illness truly occurs. We then compare our final model with an age-group model, in preparation for Question 6.
+To assess calibration we compare the predicted risk of illness
+with the observed proportion of ill individuals across the range
+of predicted risks. We employ a LOWESS smoother with a span of
+$f = 2/3$ to estimate the observed probability of illness as a
+function of the predicted risk.
+
+In addition, individuals are divided into deciles based on their
+predicted risks, and the mean predicted risk is compared with
+the observed proportion of ill individuals within each group.
+Deviations from the diagonal line indicate underestimation or
+overestimation of risk.
+
+We then compare our final model with an age-group model in
+preparation for Question 6.
 
 
 ## a. Calibration curve
