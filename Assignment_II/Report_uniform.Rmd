@@ -104,7 +104,7 @@ dc |>
 # 2. Overall risk or overall rate
 Known risk factors for CHD, our outcome of interest, include high cholesterol, high blood pressure, smoking, older age, genetic factors, environmental factors such as pollution, work-related factors such as high stress, lifestyle habits such as insufficient sleep, and specific cardiovascular diseases [@USNHLBI]. Because the dataset does not capture all of these risk factors, we include only a subset in our model.
 
-In the complete-case dataset of 3,139 individuals (after excluding individuals with missing values), the overall prevalence of CHD is 8.09% (95% Wald CI: 7.14%–9.05%).
+In the complete-case dataset of 3,139 individuals (after excluding individuals with missing values or implausible outlier values), the overall prevalence of CHD is 8.09% (95% Wald CI: 7.14%–9.05%). 
 
 ```{r prevalence, echo=TRUE}
 # Prevalence calculation
