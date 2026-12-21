@@ -344,8 +344,8 @@ model_spline7 <- glm(
 )
 
 # Compare all models using AIC
-AIC(model, model_linear, model_quadratic, model_cubic,
-    model_spline3, model_spline4, model_spline5, model_spline6, model_spline7)
+# AIC(model, model_linear, model_quadratic, model_cubic,
+#    model_spline3, model_spline4, model_spline5, model_spline6, model_spline7)
 
 final_model <- model_spline6
 ```
@@ -454,7 +454,7 @@ combined_data <- rbind(
 ```
 
 
-```{r echo=F,include=T}
+```{r echo=F,include=F}
 library(tidyverse)
 
 # 1. Overall percentage increase in incidence rate
@@ -537,6 +537,10 @@ ggplot(combined_data, aes(x = year,
   ) +
   scale_linetype_manual(values = c("Observed" = "solid",
                                    "Predicted" = "dashed")) +
+  scale_y_continuous(
+  limits = c(0, NA),
+  expand = expansion(mult = c(0, 0.05))
+) +
   labs(
     x = "Calendar year",
     y = "Incidence rate per 100,000",
@@ -649,7 +653,7 @@ m2 <- glm(
 
 ```
 ```{r, eval = FALSE}
-# 5. Compare model fits using AIC to justify selecting the final model (m_spline6)
+# 5. Compare model fits using AIC to justify selecting the final model
 AIC(m_linear, m_poly_main, m2)
 
 # 6. View the summary of the final model
@@ -666,7 +670,7 @@ anova(m_linear, m_poly_main, m2, test = "Chisq")
 models <- list(
   "Linear" = m_linear,
   "Cubic main effects" = m_poly_main,
-  "Cubic with interactions" = m_poly_interaction
+  "Cubic with interactions" = m2
 )
 
 model_table <- data.frame(
@@ -701,7 +705,7 @@ $$
 \end{aligned}
 $$ where $r$ is the incidence rate, males are the reference group (male = 0, female = 1), and age is indexed from 1 to 18 (age_index).
 
-To estimate the colon cancer incidence rate while adjusting for population aging, we formulated and compared three Poisson regression models: a basic linear model, a polynomial main-effects model, and a full interaction model incorporating cubic polynomials for both calendar year and age index.
+To estimate the colon cancer incidence rate while adjusting for population aging, we formulated and compared three Poisson regression models: a basic linear model, a polynomial main-effects model, and a full interaction model incorporating cubic polynomials for both calendar year and age index. The comparison of AIC and residual deviance for each model is outlined in Table 3.
 
 The final cubic interaction model was selected because it provides a superior fit. The AIC drops dramatically from 25,522.95 (linear model) and 13,481.46 (main-effects model) down to 12,950.72. Furthermore, the analysis of deviance confirms that the inclusion of the polynomial and interaction terms yields a statistically highly significant improvement ($p < 2.2 \times 10^{-16}$).
 
@@ -756,7 +760,7 @@ pred_q11 %>%
   )
 ```
 
-The predicted incidence rates clearly illustrate that colon cancer risk increases exponentially with age, being dramatically higher in older cohorts (e.g., \~300 per 100,000 in the 85–89 age group) compared to middle-aged groups (\~20–27 per 100,000 in the 50–54 age group). Furthermore, the rates consistently increased from 1970 to 2020 across all age categories and both sexes, reflecting rising overall temporal trends, with males generally exhibiting slightly higher predicted rates than females within the same age and year strata.
+The predicted incidence rates in Table 4 clearly illustrate that colon cancer risk increases exponentially with age, being dramatically higher in older cohorts (e.g., \~300 per 100,000 in the 85–89 age group) compared to middle-aged groups (\~20–27 per 100,000 in the 50–54 age group). Furthermore, the rates consistently increased from 1970 to 2020 across all age categories and both sexes, reflecting rising overall temporal trends, with males generally exhibiting slightly higher predicted rates than females within the same age and year strata.
 
 Calendar year and age were modeled using cubic polynomials to capture non-linear temporal trends and the exponential increase in colon cancer risk among older cohorts. Sex differences and temporal shifts were accounted for through baseline terms and a Year $\times$ Sex interaction. Additionally, a Year $\times$ Age interaction allowed time trends to vary across age groups due to changing diagnostics or risk exposures. Finally, the Age $\times$ Sex interaction was omitted to maintain model parsimoniousness, assuming consistent age-related risk structures across sexes.
 
