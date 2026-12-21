@@ -31,14 +31,12 @@ knitr::opts_chunk$set(
 In this report we analyze the incidence of colon cancer in Sweden across calendar year as well as by age and sex. We do this with the goal of describing the incidence rate in different groups and with a particular focus on its development over calendar year.
 
 
-```{r}
-# Set up ------------------------------------------------------------------
+```{r, echo=TRUE}
+# Set up
 library(tidyverse)
-#library(rms)
 library(patchwork)
 
-
-# Import and Clean Data --------------------------------------------------- 
+# Import and Clean Data
 cases_data <- read_tsv(
   "cases-2.tsv",
   col_types = cols(
@@ -61,7 +59,7 @@ population_data <- read_tsv(
 ```
 
 
-```{r}
+```{r,echo=TRUE}
 #Q5: Joins the two df by matching values on vectors and rename columns
 merged_data <- full_join(cases_data, population_data) |> rename("n_cases" = "n")
 
@@ -300,10 +298,11 @@ model_cubic <- glm(
   family = poisson, 
   data = total_data
 )
-
+```
+```{r}
 library(splines)
 
-# Natural cubic spline with 3 degrees of freedom
+
 model_spline3 <- glm(
   total_cases ~ ns(year, df = 3) * sex +
     offset(log(total_population)),
@@ -318,6 +317,10 @@ model_spline4 <- glm(
   family = poisson,
   data = total_data
 )
+```
+```{r,echo=TRUE}
+# Natural cubic spline with 3 to 7 degrees of freedom were considered 
+# (not all included in code)
 
 # Natural cubic spline with 5 degrees of freedom
 model_spline5 <- glm(
