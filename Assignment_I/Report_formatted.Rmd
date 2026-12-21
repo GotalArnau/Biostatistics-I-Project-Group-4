@@ -14,6 +14,7 @@ output:
     fig_caption: true
     latex_engine: pdflatex
     keep_tex: false
+    highlight: monochrome
 bibliography: references.bib
 link-citations: true
 # csl: apa.csl
@@ -53,13 +54,18 @@ header-includes:
 - \setcounter{totalnumber}{4}
 - \floatplacement{table}{H}
 - \usepackage{microtype}
-- \usepackage{xurl}
+- \AtBeginDocument{\def\UrlBreaks{\do\/\do\.}\def\UrlBigBreaks{}}
+- \widowpenalty=10000
+- \clubpenalty=10000
 - \usepackage{parskip}
 - \setlength{\parskip}{0.45em}
 - \usepackage{fvextra}
 - \usepackage[varqu]{zi4}
 - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\},fontsize=\footnotesize}
-- \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,fontsize=\footnotesize}
+- \RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines,fontsize=\footnotesize,frame=leftline,framerule=0.6pt,framesep=6pt,rulecolor=\color{black!35},formatcom=\color{black!80},xleftmargin=2pt}
+- \usepackage{framed}
+- \definecolor{shadecolor}{gray}{0.955}
+- \renewenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
 - \usepackage{etoolbox}
 - \AtBeginEnvironment{tabular}{\small}
 - \AtBeginEnvironment{longtable}{\small}
@@ -76,7 +82,8 @@ knitr::opts_chunk$set(
   fig.width  = 5.83,
   fig.height = 2.7,
   out.width  = "100%",
-  dev        = "cairo_pdf"
+  dev        = "cairo_pdf",
+  comment    = ""
 )
 
 # Global R options
@@ -131,7 +138,7 @@ theme_set(
 
 # Helper functions
 fmt_ci <- function(est, lo, hi, digits = 2) {
-  sprintf(paste0("%.", digits, "f [%.", digits, "f, %.", digits, "f]"), est, lo, hi)
+  sprintf(paste0("%.", digits, "f [%.", digits, "f,\\,%.", digits, "f]"), est, lo, hi)
 }
 
 lrt <- function(...) {  # likelihood-ratio test, printed without model formulas
@@ -140,9 +147,21 @@ lrt <- function(...) {  # likelihood-ratio test, printed without model formulas
   a
 }
 
+# Numbers in text and tables: thin space as thousands separator from
+# five digits upwards (12 576.8), none for four digits (1908)
 fmt_n <- function(x, digits = 0) {
-  formatC(x, format = "f", digits = digits, big.mark = ",")
+  y <- formatC(x, format = "f", digits = digits, big.mark = ",")
+  y <- ifelse(abs(x) < 1e4, gsub(",", "", y), y)
+  gsub(",", "\\\\thinspace{}", y)
 }
+
+# Axis labels: same rule, applied to the whole axis
+lab_n <- function(x) {
+  big <- if (max(abs(x), na.rm = TRUE) >= 1e4) "\u2009" else ""
+  formatC(x, format = "d", big.mark = big)
+}
+lab_rate    <- "Incidence rate per 100\u2009000"
+sex_labels  <- c(Male = "Males", Female = "Females")
 
 fmt_p <- function(p) {
   ifelse(p < 0.001, "$< 0.001$", sprintf("%.3f", p))
@@ -171,9 +190,9 @@ cases_by_age <- cases_data |>
 ```{r q1-plot, fig.cap = "Number of colon cancer cases in Sweden by age group and sex, 1970--2022.", fig.height = 3.4}
 ggplot(cases_by_age, aes(x = total_cases, y = agegroup, fill = sex)) +
   geom_col(position = position_dodge(width = 0.8), width = 0.75) +
-  scale_x_continuous(labels = scales::comma, expand = expansion(mult = c(0, 0.05))) +
-  scale_fill_manual(values = sex_colours) +
-  labs(x = "Number of cases", y = "Age group", fill = "Sex") +
+  scale_x_continuous(labels = lab_n, expand = expansion(mult = c(0, 0.05))) +
+  scale_fill_manual(values = sex_colours, labels = sex_labels) +
+  labs(x = "Number of cases", y = "Age group", fill = NULL) +
   theme(panel.grid.major.y = element_blank(),
         panel.grid.major.x = element_line(colour = "grey92", linewidth = 0.3))
 ```
@@ -188,7 +207,7 @@ q1_get   <- function(age, s) q1_by[[s]][q1_by$agegroup == age]
 q1_nfem  <- sum(q1_by$Female > q1_by$Male)
 ```
 
-In total, `r fmt_n(q1_total)` cases were diagnosed during the period. Figure \@ref(fig:q1-plot) shows that colon cancer is mainly a disease of older age: `r round(q1_pct65)`% of all cases were diagnosed at age 65 or older, and the number of cases peaks in the 75–79 group (`r fmt_n(q1_get("75-79", "Male"))` males and `r fmt_n(q1_get("75-79", "Female"))` females). Females have more cases than males in `r q1_nfem` of the 18 age groups, and the difference is largest in the oldest group, 85–89 (`r fmt_n(q1_get("85-89", "Female"))` females vs `r fmt_n(q1_get("85-89", "Male"))` males). Males have more cases only in the 40–44 and 60–74 groups. This does not, however, mean that women are at higher risk. The figure shows counts, and a count depends not only on the risk but also on how many people there are who can be affected. Since women outnumber men in the oldest age groups, where colon cancer is most common (Question 3), we would expect more cases among women even if the risk were the same for both sexes. To compare risk, we need incidence rates, which we calculate in Question 5.
+In total, `r fmt_n(q1_total)` cases were diagnosed during the period. Figure \@ref(fig:q1-plot) shows that colon cancer is mainly a disease of older age: `r round(q1_pct65)`% of all cases were diagnosed at age 65 or older, and the number of cases peaks in the 75–79 group (`r fmt_n(q1_get("75-79", "Male"))` males and `r fmt_n(q1_get("75-79", "Female"))` females). Females have more cases than males in `r q1_nfem` of the 18 age groups, and the difference is largest in the oldest group, 85–89 (`r fmt_n(q1_get("85-89", "Female"))` females vs `r fmt_n(q1_get("85-89", "Male"))` males). Males have more cases only in the 40–44 and 60–74 groups. This does not, however, mean that females are at higher risk. The figure shows counts, and a count depends not only on the risk but also on how many people there are who can be affected. Since females outnumber males in the oldest age groups, where colon cancer is most common (Question 3), we would expect more cases among females even if the risk were the same for both sexes. To compare risk, we need incidence rates, which we calculate in Question 5.
 
 # Question 2
 Next we turn from age to time: how has the yearly number of cases changed over the period? We add up the cases in each calendar year, separately for males and females.
@@ -203,8 +222,8 @@ cases_by_year <- cases_data |>
 ```{r q2-plot, fig.pos = "H", fig.cap = "Yearly number of colon cancer cases in Sweden, by sex, 1970--2022."}
 ggplot(cases_by_year, aes(x = year, y = total_cases)) +
   geom_line(colour = col_obs, linewidth = 0.6) +
-  facet_wrap(~ sex) +
-  scale_y_continuous(labels = scales::comma) +
+  facet_wrap(~ sex, labeller = as_labeller(sex_labels)) +
+  scale_y_continuous(labels = lab_n) +
   expand_limits(y = 0) +
   labs(x = "Calendar year", y = "Number of cases")
 ```
@@ -238,9 +257,9 @@ population_data <- read_tsv(
 ```{r q3-plot, echo = TRUE, fig.pos = "H", fig.cap = "Population size in Sweden by age group and calendar year, separately for males and females (population on 1 July).", fig.height = 2.7}
 ggplot(population_data, aes(x = year, y = agegroup, fill = n_pop)) +
   geom_tile() +
-  facet_wrap(~ sex) +
+  facet_wrap(~ sex, labeller = as_labeller(sex_labels)) +
   scale_fill_distiller(palette = "YlOrRd", direction = 1,
-                       labels = scales::comma) +
+                       labels = lab_n) +
   scale_x_continuous(expand = c(0, 0)) +
   labs(x = "Calendar year", y = "Age group", fill = "Population size") +
   theme(legend.position = "right", legend.key.width = unit(0.4, "cm"),
@@ -264,10 +283,10 @@ q3_sum   <- function(var, y) sum(q3[[var]][q3$year == y])
 q3_growth <- 100 * (q3_sum("total", 2022) / q3_sum("total", 1970) - 1)
 ```
 
-Figure \@ref(fig:q3-plot) shows that the population has grown older over the period. Between 1970 and 2022, the total population aged 0–89 grew by `r round(q3_growth)`% (from `r fmt_n(q3_sum("total", 1970) / 1e6, 1)` to `r fmt_n(q3_sum("total", 2022) / 1e6, 1)` million), while the number of people aged 65–89 nearly doubled, from `r fmt_n(q3_sum("old", 1970) / 1e6, 1)` to `r fmt_n(q3_sum("old", 2022) / 1e6, 1)` million. The share aged 65–89 rose from `r fmt_n(q3_get("pct_old", 1970, "Male"), 1)`% to `r fmt_n(q3_get("pct_old", 2022, "Male"), 1)`% among males and from `r fmt_n(q3_get("pct_old", 1970, "Female"), 1)`% to `r fmt_n(q3_get("pct_old", 2022, "Female"), 1)`% among females. The oldest group, 85–89, grew the most, about fourfold for both sexes, and women outnumber men in the oldest groups in both 1970 and 2022. The diagonal bands in the figure follow large birth cohorts, such as those born in the 1940s, as they move into older age groups.
+Figure \@ref(fig:q3-plot) shows that the population has grown older over the period. Between 1970 and 2022, the total population aged 0–89 grew by `r round(q3_growth)`% (from `r fmt_n(q3_sum("total", 1970) / 1e6, 1)` to `r fmt_n(q3_sum("total", 2022) / 1e6, 1)` million), while the number of people aged 65–89 nearly doubled, from `r fmt_n(q3_sum("old", 1970) / 1e6, 1)` to `r fmt_n(q3_sum("old", 2022) / 1e6, 1)` million. The share aged 65–89 rose from `r fmt_n(q3_get("pct_old", 1970, "Male"), 1)`% to `r fmt_n(q3_get("pct_old", 2022, "Male"), 1)`% among males and from `r fmt_n(q3_get("pct_old", 1970, "Female"), 1)`% to `r fmt_n(q3_get("pct_old", 2022, "Female"), 1)`% among females. The oldest group, 85–89, grew the most, about fourfold for both sexes, and females outnumber males in the oldest groups in both 1970 and 2022. The diagonal bands in the figure follow large birth cohorts, such as those born in the 1940s, as they move into older age groups.
 
 # Question 4
-Before we can calculate rates, the case counts and the population numbers must be brought together, and this only works if every group of cases has a matching population group. If the population data lacked a year or an age group, for example, some cases would have no denominator. We therefore first check that the two data sets cover the same age groups and years, then merge them, and finally create a separate data frame with the yearly totals by sex.
+Before calculating rates, we check that the case and population data cover the same age groups and years, merge them, and create a data frame with yearly totals by sex.
 
 ```{r q4, echo = TRUE}
 # Do the two data sets cover the same age groups and years?
@@ -289,7 +308,7 @@ total_data <- merged_data |>
 head(total_data, 3)
 ```
 
-Both checks return `TRUE`: the two data sets cover the same 18 age groups and the same years, 1970–2022. Each contains `r fmt_n(nrow(cases_data))` rows, and so does the merged data, with no missing values, so every case count has a matching population size. Neither data set includes people aged 90 or older, so all results in this report refer to ages 0–89. The yearly totals, whose first rows are shown above, are the basis for Questions 5–9.
+Both checks return `TRUE`, and the merged data has `r fmt_n(nrow(merged_data))` rows with no missing values, so every case count has a matching population size. Neither data set includes ages 90 and over, so all results refer to ages 0–89.
 
 # Question 5
 With cases and population in one place, we can now move from counts to rates. An incidence rate measures how quickly new cases of a disease occur in a population: the number of new cases during a period divided by the total time the population was at risk (person-time). We calculate it by dividing the number of cases in each year by the population size on 1 July, both for each age group and sex (1) and for the yearly totals by sex (2). Let $i$ denote age group ($i = 1,\dots,18$), $j$ sex ($j \in \{\text{M},\text{F}\}$) and $t$ calendar year ($t = 1970, \dots, 2022$). Then
@@ -299,7 +318,7 @@ r^{(t)}_{ij} &= \frac{d^{(t)}_{ij}}{N^{(t)}_{ij}} \tag{1} \\
 r^{(t)}_{\cdot j} &= \frac{\sum_{i} d^{(t)}_{ij}}{\sum_{i} N^{(t)}_{ij}}, \tag{2}
 \end{align*}
 
-where $d^{(t)}_{ij}$ is the number of cases and $N^{(t)}_{ij}$ the population size. We express the rates per 100,000 person-years.
+where $d^{(t)}_{ij}$ is the number of cases and $N^{(t)}_{ij}$ the population size. We express the rates per 100\thinspace000 person-years.
 
 ```{r question-5, echo = TRUE}
 # Age-, sex- and year-specific incidence rates, equation (1)
@@ -319,7 +338,7 @@ The attentive reader may note that equations (1) and (2) do not quite match this
 Seeing the trend in yearly incidence rates can be difficult, since the rates vary randomly from year to year. A smoother helps by fitting a smooth curve through the yearly rates, so that the general pattern stands out. We use a LOESS smoother, which fits a local regression around each year; with a span of 0.75, each point on the curve is based on the nearest 75% of the years.
 
 ```{r question-6, echo = TRUE, fig.cap = "Crude incidence rate of colon cancer in Sweden by calendar year and sex, with a LOESS smoother."}
-# Crude incidence rate per 100,000 over calendar year, with a LOESS smoother
+# Crude incidence rate per 100 000 over calendar year, with a LOESS smoother
 ggplot(total_data, aes(x = year, y = incidence_per_100000)) +
   geom_line(aes(colour = "Observed rate"), linewidth = 0.5) +
   geom_smooth(aes(colour = "LOESS smoother (span = 0.75)"),
@@ -327,9 +346,9 @@ ggplot(total_data, aes(x = year, y = incidence_per_100000)) +
   scale_colour_manual(values = c("Observed rate" = col_obs,
                                  "LOESS smoother (span = 0.75)" = col_1),
                       breaks = c("Observed rate", "LOESS smoother (span = 0.75)")) +
-  facet_wrap(~ sex) +
+  facet_wrap(~ sex, labeller = as_labeller(sex_labels)) +
   expand_limits(y = 0) +
-  labs(x = "Calendar year", y = "Incidence rate per 100,000", colour = NULL)
+  labs(x = "Calendar year", y = lab_rate, colour = NULL)
 ```
 
 ```{r q6-numbers, include = FALSE}
@@ -342,7 +361,7 @@ q6_pct  <- function(s) 100 * (q6_get(2022, s) / q6_get(1970, s) - 1)
 q6_nfem <- sum(q6$diff > 0)
 ```
 
-Figure \@ref(fig:question-6) shows the crude incidence rate by calendar year, separately for males and females. The incidence rate increased over the period for both sexes, from `r fmt_n(q6_get(1970, "Male"), 1)` to `r fmt_n(q6_get(2022, "Male"), 1)` per 100,000 among males (an increase of `r round(q6_pct("Male"))`%) and from `r fmt_n(q6_get(1970, "Female"), 1)` to `r fmt_n(q6_get(2022, "Female"), 1)` per 100,000 among females (`r round(q6_pct("Female"))`%). The increase was not steady: for both sexes it was faster after 2000 than before, and among females the rate levelled off during the 1990s. The crude rate was higher among females in `r q6_nfem` of the `r nrow(q6)` years, but the difference narrowed from `r fmt_n(q6$diff[q6$year == 1970], 1)` per 100,000 in 1970 to `r fmt_n(q6$diff[q6$year == 2022], 1)` in 2022.
+Figure \@ref(fig:question-6) shows the crude incidence rate by calendar year, separately for males and females. The incidence rate increased over the period for both sexes, from `r fmt_n(q6_get(1970, "Male"), 1)` to `r fmt_n(q6_get(2022, "Male"), 1)` per 100\thinspace000 among males (an increase of `r round(q6_pct("Male"))`%) and from `r fmt_n(q6_get(1970, "Female"), 1)` to `r fmt_n(q6_get(2022, "Female"), 1)` per 100\thinspace000 among females (`r round(q6_pct("Female"))`%). The increase was not steady: for both sexes it was faster after 2000 than before, and among females the rate levelled off during the 1990s. The crude rate was higher among females in `r q6_nfem` of the `r nrow(q6)` years, but the difference narrowed from `r fmt_n(q6$diff[q6$year == 1970], 1)` per 100\thinspace000 in 1970 to `r fmt_n(q6$diff[q6$year == 2022], 1)` in 2022.
 
 # Question 7
 A smoother describes the trend, but it does not give us a model of how the rate depends on calendar year and sex, nor confidence intervals for the estimates. Another way to obtain smooth incidence rates is through a regression model. Since the outcome is a count of cases, we use Poisson regression. For a group with $d$ cases and population size $N$, the model is
@@ -359,7 +378,7 @@ $$
 
 The log population size enters as an offset, a term with its coefficient fixed at 1, so the covariates $x_1, \dots, x_p$ describe the log incidence rate rather than the count. The models in this question and in Question 10 all have this form; they differ only in which covariates they include. Here the groups are the yearly totals for each sex, and the covariates are calendar year and sex.
 
-Sex has two categories, so it enters as an indicator with males as the reference. For calendar year, a straight line on the log scale would assume the incidence rate changes by the same percentage every year, but Figure \@ref(fig:question-6) shows that the increase was faster after 2000 and levelled off among females in the 1990s. We therefore model year with a natural cubic spline: cubic polynomials joined smoothly at a set of knots, and constrained to be linear beyond the outermost knots, which keeps the curve stable at the ends of the period. With 4 degrees of freedom the inner knots are placed at the quartiles of calendar year (`r paste(attr(ns(total_data$year, 4), "knots"), collapse = ", ")`), and the outer knots at 1970 and 2022. We include a year $\times$ sex interaction so that the time trend can differ between males and females.
+Sex has two categories, so it enters as an indicator with males as the reference. For calendar year, a straight line on the log scale would assume the incidence rate changes by the same percentage every year, but Figure \@ref(fig:question-6) shows that the increase was faster after 2000 and levelled off among females in the 1990s. We therefore model year with a natural cubic spline: cubic polynomials joined smoothly at a set of knots, and constrained to be linear beyond the outermost knots, which keeps the curve stable at the ends of the period. We compare splines with 3 to 8 degrees of freedom. With 6, the number we select below, the five inner knots are placed at evenly spaced quantiles of calendar year (`r paste(round(attr(ns(total_data$year, 6), "knots")), collapse = ", ")`), and the outer knots at 1970 and 2022. We include a year $\times$ sex interaction so that the time trend can differ between males and females.
 
 ```{r question-7, echo = TRUE}
 # Candidate Poisson models for the yearly number of cases, by sex.
@@ -372,17 +391,20 @@ q7_models <- list(
   "Linear year + sex"      = fit_q7(~ year + sex),
   "Linear year x sex"      = fit_q7(~ year * sex),
   "Cubic polynomial x sex" = fit_q7(~ poly(year, 3) * sex),
+  "Spline, 6 df + sex"     = fit_q7(~ ns(year, 6) + sex),
   "Spline, 3 df x sex"     = fit_q7(~ ns(year, 3) * sex),
-  "Spline, 4 df + sex"     = fit_q7(~ ns(year, 4) + sex),
   "Spline, 4 df x sex"     = fit_q7(~ ns(year, 4) * sex),
-  "Spline, 5 df x sex"     = fit_q7(~ ns(year, 5) * sex)
+  "Spline, 5 df x sex"     = fit_q7(~ ns(year, 5) * sex),
+  "Spline, 6 df x sex"     = fit_q7(~ ns(year, 6) * sex),
+  "Spline, 7 df x sex"     = fit_q7(~ ns(year, 7) * sex),
+  "Spline, 8 df x sex"     = fit_q7(~ ns(year, 8) * sex)
 )
 
-# Chosen model: natural spline for year (4 df) with a year x sex interaction
-model_q7 <- q7_models[["Spline, 4 df x sex"]]
+# Chosen model: natural spline for year (6 df) with a year x sex interaction
+model_q7 <- q7_models[["Spline, 6 df x sex"]]
 
 # Does the time trend differ between the sexes?
-lrt(q7_models[["Spline, 4 df + sex"]], model_q7)
+lrt(q7_models[["Spline, 6 df + sex"]], model_q7)
 # Is a straight line on the log scale enough?
 lrt(q7_models[["Linear year x sex"]], model_q7)
 
@@ -395,16 +417,16 @@ q7_disp
 tibble(
   Model      = gsub(" x ", " $\\times$ ", names(q7_models), fixed = TRUE),
   Parameters = sapply(q7_models, function(m) length(coef(m))),
-  AIC        = sapply(q7_models, AIC),
-  BIC        = sapply(q7_models, BIC)
+  AIC        = fmt_n(sapply(q7_models, AIC), 1),
+  BIC        = fmt_n(sapply(q7_models, BIC), 1)
 ) |>
-  kable(digits = 1, booktabs = TRUE, escape = FALSE, linesep = "",
+  kable(booktabs = TRUE, escape = FALSE, linesep = "", align = "lrrr",
         caption = "Candidate Poisson models for the crude incidence rate.") |>
-  row_spec(6, bold = TRUE)
+  row_spec(which(names(q7_models) == "Spline, 6 df x sex"), bold = TRUE)
 ```
 
 ```{r q7-numbers, include = FALSE}
-q7_p_int <- anova(q7_models[["Spline, 4 df + sex"]], model_q7, test = "Chisq")$`Pr(>Chi)`[2]
+q7_p_int <- anova(q7_models[["Spline, 6 df + sex"]], model_q7, test = "Chisq")$`Pr(>Chi)`[2]
 q7_p_lin <- anova(q7_models[["Linear year x sex"]], model_q7, test = "Chisq")$`Pr(>Chi)`[2]
 fmt_sci <- function(p) {
   e <- floor(log10(p)); m <- p / 10^e
@@ -412,14 +434,14 @@ fmt_sci <- function(p) {
 }
 ```
 
-Table \@ref(tab:q7-table) compares the candidate models. The spline with 4 degrees of freedom and a year $\times$ sex interaction has the lowest AIC and BIC; 3 and 5 degrees of freedom both fit worse. Likelihood-ratio tests confirm that the interaction improves on a model with a common time trend ($p = `r fmt_sci(q7_p_int)`$), and that the spline improves on a linear year $\times$ sex model ($p = `r fmt_sci(q7_p_lin)`$). The Pearson dispersion statistic is `r fmt_n(q7_disp, 2)`, which indicates mild overdispersion, so the standard errors are somewhat too small.
+Table \@ref(tab:q7-table) compares the candidate models. The spline with 6 degrees of freedom and a year $\times$ sex interaction has the lowest AIC and BIC: fewer degrees of freedom miss part of the trend, while more add parameters without improving the fit. Likelihood-ratio tests confirm that the interaction improves on a model with a common time trend ($p = `r fmt_sci(q7_p_int)`$), and that the spline improves on a linear year $\times$ sex model ($p = `r fmt_sci(q7_p_lin)`$). The Pearson dispersion statistic is `r fmt_n(q7_disp, 2)`, close to 1, so there is no sign of overdispersion.
 
 # Question 8
 With the model from Question 7 in place, we can estimate the incidence rate for any year and sex. We do this for 1970 and 2020.
 
 ```{r question-8, echo = TRUE}
-# Estimated incidence rates per 100,000 in 1970 and 2020, by sex, from model_q7.
-# A population of 100,000 in the offset gives the rate per 100,000.
+# Estimated incidence rates per 100 000 in 1970 and 2020, by sex, from model_q7.
+# A population of 100 000 in the offset gives the rate per 100 000.
 q8 <- expand.grid(year = c(1970, 2020), sex = c("Male", "Female"),
                   total_population = 100000)
 
@@ -434,14 +456,14 @@ predict_ci <- function(model, newdata) {
 q8 <- predict_ci(model_q7, q8)
 ```
 
-(ref:q8-cap) Estimated crude incidence rate of colon cancer per 100,000 (95% Wald confidence interval), from the model in Question 7.
+(ref:q8-cap) Estimated crude incidence rate of colon cancer per 100\thinspace000 (95% Wald confidence interval), from the model in Question 7.
 
 ```{r q8-table}
 q8 |>
   mutate(est = fmt_ci(rate, lower, upper, digits = 1)) |>
   select(year, sex, est) |>
   pivot_wider(names_from = sex, values_from = est) |>
-  kable(booktabs = TRUE, linesep = "",
+  kable(booktabs = TRUE, linesep = "", escape = FALSE, align = "rrr",
         col.names = c("Year", "Males", "Females"),
         caption = "(ref:q8-cap)")
 ```
@@ -450,7 +472,7 @@ q8 |>
 q8_get <- function(y, s) fmt_n(q8$rate[q8$year == y & q8$sex == s], 1)
 ```
 
-Table \@ref(tab:q8-table) shows the incidence rates estimated by the model. In 1970 the estimated rate was `r q8_get(1970, "Male")` per 100,000 among males and `r q8_get(1970, "Female")` among females, and in 2020 it was `r q8_get(2020, "Male")` and `r q8_get(2020, "Female")`. The 95% confidence intervals are Wald intervals, computed on the log scale as the estimate $\pm$ 1.96 standard errors and then transformed back. Because of the mild overdispersion found in Question 7, they are somewhat too narrow.
+Table \@ref(tab:q8-table) shows the incidence rates estimated by the model. In 1970 the estimated rate was `r q8_get(1970, "Male")` per 100\thinspace000 among males and `r q8_get(1970, "Female")` among females, and in 2020 it was `r q8_get(2020, "Male")` and `r q8_get(2020, "Female")`. The 95% confidence intervals are Wald intervals, computed on the log scale as the estimate $\pm$ 1.96 standard errors and then transformed back.
 
 The model makes the following assumptions:
 
@@ -463,7 +485,7 @@ The model makes the following assumptions:
 Table \@ref(tab:q8-table) gives the model's estimates for only two years. To see how well the model describes the whole period, we compare its estimates for every year with the observed rates and with the LOESS smoother from Question 6. We apply the smoother to the observed rates rather than to the model estimates, since the estimates are already smooth and a smoother would only reproduce the same curve.
 
 ```{r question-9, echo = TRUE}
-# Estimated incidence rate per 100,000 for every year and sex, with 95% CI
+# Estimated incidence rate per 100 000 for every year and sex, with 95% CI
 q9 <- predict_ci(model_q7, mutate(total_data, total_population = 100000))
 ```
 
@@ -485,9 +507,10 @@ ggplot(q9, aes(x = year)) +
   guides(colour = guide_legend(override.aes = list(
     shape = c(16, NA, NA), size = c(1.5, NA, NA),
     linetype = c("blank", "dashed", "solid")))) +
-  facet_wrap(~ sex) +
+  facet_wrap(~ sex, labeller = as_labeller(sex_labels)) +
   expand_limits(y = 0) +
-  labs(x = "Calendar year", y = "Incidence rate per 100,000", colour = NULL)
+  labs(x = "Calendar year", y = lab_rate, colour = NULL) +
+  theme(legend.key.width = unit(1.8, "cm"))
 ```
 
 ```{r q9-numbers, include = FALSE}
@@ -500,12 +523,12 @@ q9_rmse  <- function(s) {
 }
 ```
 
-Figure \@ref(fig:question-9-plot) shows the incidence rates estimated by the model with 95% confidence intervals, together with the observed rates and a LOESS smoother of the observed rates. The model curve follows the smoother closely for both sexes. The root mean squared difference between observed and estimated rates is `r fmt_n(q9_rmse("Male"), 1)` per 100,000 among males and `r fmt_n(q9_rmse("Female"), 1)` among females. According to the model, the incidence rate increased from `r fmt_n(q9_get(1970, "Male"), 1)` to `r fmt_n(q9_get(2022, "Male"), 1)` per 100,000 among males (`r round(q9_pct("Male"))`%) and from `r fmt_n(q9_get(1970, "Female"), 1)` to `r fmt_n(q9_get(2022, "Female"), 1)` among females (`r round(q9_pct("Female"))`%) between 1970 and 2022. The model also captures the slower increase in the 1990s. Among females, the estimated rate rose by `r fmt_n(q9_slope(1990, 2000, "Female"), 2)` per 100,000 per year between 1990 and 2000, compared with `r fmt_n(q9_slope(1970, 1990, "Female"), 2)` before 1990 and `r fmt_n(q9_slope(2000, 2022, "Female"), 2)` after 2000. By removing the random variation from year to year, the model gives a clearer picture of the trend: a steady increase for both sexes, a slowdown in the 1990s that is most visible among females, and a faster increase after 2000.
+Figure \@ref(fig:question-9-plot) shows the incidence rates estimated by the model with 95% confidence intervals, together with the observed rates and a LOESS smoother of the observed rates. The model curve follows the smoother closely for both sexes. The root mean squared difference between observed and estimated rates is `r fmt_n(q9_rmse("Male"), 1)` per 100\thinspace000 among males and `r fmt_n(q9_rmse("Female"), 1)` among females. According to the model, the incidence rate increased from `r fmt_n(q9_get(1970, "Male"), 1)` to `r fmt_n(q9_get(2022, "Male"), 1)` per 100\thinspace000 among males (`r round(q9_pct("Male"))`%) and from `r fmt_n(q9_get(1970, "Female"), 1)` to `r fmt_n(q9_get(2022, "Female"), 1)` among females (`r round(q9_pct("Female"))`%) between 1970 and 2022. The model also captures the slower increase in the 1990s. Among females, the estimated rate rose by `r fmt_n(q9_slope(1990, 2000, "Female"), 2)` per 100\thinspace000 per year between 1990 and 2000, compared with `r fmt_n(q9_slope(1970, 1990, "Female"), 2)` before 1990 and `r fmt_n(q9_slope(2000, 2022, "Female"), 2)` after 2000. By removing the random variation from year to year, the model gives a clearer picture of the trend: a steady increase for both sexes, a slowdown in the 1990s that is most visible among females, and a faster increase after 2000.
 
 # Question 10
 Before going further, we step back. The rates in Questions 5–9 are crude rates, and Question 3 showed why that matters: colon cancer is far more common among older people, so a population with more older people has more cases even if the risk at each age is unchanged. Part of the increase in Figure \@ref(fig:question-9-plot) may therefore be due to the ageing population rather than to a higher risk. To separate the two, we now include age in the model. Instead of the yearly totals, we model the number of cases in each age group, year and sex, with the same Poisson model as in Question 7 but with age group added to the covariates.
 
-Age group enters as a categorical variable, so the shape of the age curve is not forced. The incidence rate rises very steeply with age, which a low-order polynomial describes poorly, and with 18 age groups and many cases the data can support 17 age parameters. Calendar year is modelled with the same natural spline as in Question 7, and sex as an indicator with males as the reference. We include three interactions. Year $\times$ sex lets the time trend differ between the sexes, as in Question 7. Age $\times$ sex lets the age pattern differ between the sexes. Year $\times$ age lets the time trend differ between age groups, changing gradually with age.
+Age group enters as a categorical variable, so the shape of the age curve is not forced. The incidence rate rises very steeply with age, which a low-order polynomial describes poorly, and with 18 age groups and many cases the data can support 17 age parameters. Calendar year is modelled with a natural spline as in Question 7, and sex as an indicator with males as the reference. We include three interactions. Year $\times$ sex lets the time trend differ between the sexes, as in Question 7. Age $\times$ sex lets the age pattern differ between the sexes. Year $\times$ age lets the time trend differ between age groups, changing gradually with age. Comparing AIC and BIC over a range of values, we use 4 degrees of freedom for the year spline and 5 for the age part of the year $\times$ age interaction.
 
 ```{r question-10, echo = TRUE}
 # Age group as an unordered factor (reference 0-4), and its age midpoint
@@ -524,7 +547,7 @@ q10_models <- list(
   "+ year x sex"          = fit_q10(~ ns(year, 4) * sex + agegroup),
   "+ age x sex"           = fit_q10(~ ns(year, 4) * sex + agegroup * sex),
   "+ year x age (spline)" = fit_q10(~ ns(year, 4) * sex + agegroup * sex +
-                                      ns(year, 4):ns(age_mid, 4))
+                                      ns(year, 4):ns(age_mid, 5))
 )
 
 # Chosen model: all three interactions
@@ -543,11 +566,10 @@ q10_disp
 tibble(
   Model      = gsub(" x ", " $\\times$ ", names(q10_models), fixed = TRUE),
   Parameters = sapply(q10_models, function(m) length(coef(m))),
-  AIC        = sapply(q10_models, AIC),
-  BIC        = sapply(q10_models, BIC)
+  AIC        = fmt_n(sapply(q10_models, AIC), 1),
+  BIC        = fmt_n(sapply(q10_models, BIC), 1)
 ) |>
-  kable(digits = 1, booktabs = TRUE, escape = FALSE, linesep = "",
-        format.args = list(big.mark = ","),
+  kable(booktabs = TRUE, escape = FALSE, linesep = "", align = "lrrr",
         caption = "Candidate Poisson models for the age-specific incidence rate. Each model adds one interaction to the one above.") |>
   row_spec(4, bold = TRUE)
 ```
@@ -559,7 +581,7 @@ We now use the model from Question 10 to estimate the incidence rate at three sp
 
 ```{r question-11, echo = TRUE}
 # Ages 52, 72 and 87 lie in the age groups 50-54, 70-74 and 85-89.
-# Estimated incidence rates per 100,000 in 1970 and 2020, by sex, from model_q10
+# Estimated incidence rates per 100 000 in 1970 and 2020, by sex, from model_q10
 q11 <- expand.grid(year = c(1970, 2020), sex = c("Male", "Female"),
                    age = c(52, 72, 87), n_pop = 100000) |>
   mutate(agegroup = factor(c("52" = "50-54", "72" = "70-74",
@@ -569,7 +591,7 @@ q11 <- expand.grid(year = c(1970, 2020), sex = c("Male", "Female"),
   predict_ci(model = model_q10)
 ```
 
-(ref:q11-cap) Estimated incidence rate of colon cancer per 100,000 (95% Wald confidence interval) by age, year and sex, from the model in Question 10.
+(ref:q11-cap) Estimated incidence rate of colon cancer per 100\thinspace000 (95% Wald confidence interval) by age, year and sex, from the model in Question 10.
 
 ```{r q11-table}
 q11 |>
@@ -577,8 +599,8 @@ q11 |>
   select(age, year, sex, est) |>
   pivot_wider(names_from = sex, values_from = est) |>
   arrange(age, year) |>
-  kable(booktabs = TRUE, linesep = c("", "\\addlinespace"),
-        col.names = c("Age", "Year", "Males", "Females"),
+  kable(booktabs = TRUE, linesep = c("", "\\addlinespace"), escape = FALSE,
+        align = "rrrr", col.names = c("Age", "Year", "Males", "Females"),
         caption = "(ref:q11-cap)")
 ```
 
@@ -593,7 +615,7 @@ q11_pcts <- round(range(sapply(c(52, 87), function(a)
   c(q11_pct(a, "Male"), q11_pct(a, "Female")))))
 ```
 
-Ages 52, 72 and 87 lie in the age groups 50–54, 70–74 and 85–89. The model treats the rate as constant within each five-year age group, so the rate at age 52 is the rate for the whole 50–54 group, and likewise for the other two ages. Table \@ref(tab:q11-table) shows the estimated rates. The rate rises steeply with age: in 2020 it was about `r round(mean(c(q11_get(52, 2020, "Male"), q11_get(52, 2020, "Female"))))` per 100,000 at age 52, about `r q11_range(72)` at age 72 and about `r q11_range(87)` at age 87. Between 1970 and 2020 the rate increased for both sexes at all three ages. The increase was largest at age 72 (`r round(q11_pct(72, "Male"))`% among males and `r round(q11_pct(72, "Female"))`% among females) and smaller at ages 52 and 87 (`r q11_pcts[1]`–`r q11_pcts[2]`%). At age 52 the rate is slightly higher among females, while at ages 72 and 87 it is clearly higher among males.
+Ages 52, 72 and 87 lie in the age groups 50–54, 70–74 and 85–89. The model treats the rate as constant within each five-year age group, so the rate at age 52 is the rate for the whole 50–54 group, and likewise for the other two ages. Table \@ref(tab:q11-table) shows the estimated rates. The rate rises steeply with age: in 2020 it was about `r round(mean(c(q11_get(52, 2020, "Male"), q11_get(52, 2020, "Female"))))` per 100\thinspace000 at age 52, about `r q11_range(72)` at age 72 and about `r q11_range(87)` at age 87. Between 1970 and 2020 the rate increased for both sexes at all three ages. The increase was largest at age 72 (`r round(q11_pct(72, "Male"))`% among males and `r round(q11_pct(72, "Female"))`% among females) and smaller at ages 52 and 87 (`r q11_pcts[1]`–`r q11_pcts[2]`%). At age 52 the rate is slightly higher among females, while at ages 72 and 87 it is clearly higher among males.
 
 The model makes the following assumptions:
 
@@ -619,7 +641,7 @@ std_weights <- population_data |>
   ungroup() |>
   select(sex, agegroup, weight)
 
-# Direct age-standardised rate per 100,000: weighted sum of age-specific rates
+# Direct age-standardised rate per 100 000: weighted sum of age-specific rates
 data_std <- merged_data |>
   left_join(std_weights, by = c("sex", "agegroup")) |>
   group_by(year, sex) |>
@@ -639,9 +661,9 @@ ggplot(q12, aes(x = year, y = rate, colour = type)) +
   geom_smooth(method = "loess", se = FALSE, linewidth = 0.8) +
   scale_colour_manual(values = c("Age-standardised rate" = col_1,
                                  "Crude rate" = col_2)) +
-  facet_wrap(~ sex) +
+  facet_wrap(~ sex, labeller = as_labeller(sex_labels)) +
   expand_limits(y = 0) +
-  labs(x = "Calendar year", y = "Incidence rate per 100,000", colour = NULL)
+  labs(x = "Calendar year", y = lab_rate, colour = NULL)
 ```
 
 ```{r q12-numbers, include = FALSE}
@@ -650,13 +672,13 @@ q12_pct <- function(t, s) 100 * (q12_get(t, 2022, s) / q12_get(t, 1970, s) - 1)
 std <- "Age-standardised rate"; crude <- "Crude rate"
 ```
 
-Figure \@ref(fig:question-12-plot) shows the age-standardised rates together with the crude rates from Question 6, each with a LOESS smoother. By construction the two are equal in 2022. Further back in time the crude rates lie increasingly below the standardised rates, because the population was younger. Between 1970 and 2022 the age-standardised rate increased by `r round(q12_pct(std, "Male"))`% among males (from `r fmt_n(q12_get(std, 1970, "Male"), 1)` to `r fmt_n(q12_get(std, 2022, "Male"), 1)` per 100,000) and by `r round(q12_pct(std, "Female"))`% among females (from `r fmt_n(q12_get(std, 1970, "Female"), 1)` to `r fmt_n(q12_get(std, 2022, "Female"), 1)`). Over the same period the crude rates increased by `r round(q12_pct(crude, "Male"))`% and `r round(q12_pct(crude, "Female"))`%, so most of the increase in the crude rates reflects the ageing of the population. Among females the age-standardised rate was roughly constant between 1970 and 2000 (`r fmt_n(q12_get(std, 1970, "Female"), 1)` and `r fmt_n(q12_get(std, 2000, "Female"), 1)` per 100,000) and increased only after 2000. Among males it increased slowly throughout, and faster after 2000. The increase after 2000 is therefore not explained by population ageing.
+Figure \@ref(fig:question-12-plot) shows the age-standardised rates together with the crude rates from Question 6, each with a LOESS smoother. By construction the two are equal in 2022. Further back in time the crude rates lie increasingly below the standardised rates, because the population was younger. Between 1970 and 2022 the age-standardised rate increased by `r round(q12_pct(std, "Male"))`% among males (from `r fmt_n(q12_get(std, 1970, "Male"), 1)` to `r fmt_n(q12_get(std, 2022, "Male"), 1)` per 100\thinspace000) and by `r round(q12_pct(std, "Female"))`% among females (from `r fmt_n(q12_get(std, 1970, "Female"), 1)` to `r fmt_n(q12_get(std, 2022, "Female"), 1)`). Over the same period the crude rates increased by `r round(q12_pct(crude, "Male"))`% and `r round(q12_pct(crude, "Female"))`%, so most of the increase in the crude rates reflects the ageing of the population. Among females the age-standardised rate was roughly constant between 1970 and 2000 (`r fmt_n(q12_get(std, 1970, "Female"), 1)` and `r fmt_n(q12_get(std, 2000, "Female"), 1)` per 100\thinspace000) and increased only after 2000. Among males it increased slowly throughout, and faster after 2000. The increase after 2000 is therefore not explained by population ageing.
 
 # Question 13
 Direct standardisation uses the observed age-specific rates, which vary randomly from year to year. As an alternative, we can standardise the rates estimated by the model in Question 10.
 
 ```{r question-13, echo = TRUE}
-# Estimated incidence rate per 100,000 for every year, sex and age group,
+# Estimated incidence rate per 100 000 for every year, sex and age group,
 # from model_q10 (a population of 1 in the offset gives the rate per person)
 q13_grid <- expand.grid(year = 1970:2022, sex = c("Male", "Female"),
                         agegroup = levels(merged_data$agegroup), n_pop = 1) |>
@@ -683,9 +705,9 @@ ggplot(q13, aes(x = year, y = rate, colour = method)) +
   geom_line(linewidth = 0.7) +
   scale_colour_manual(values = c("Direct standardisation" = col_1,
                                  "Model-based standardisation" = col_2)) +
-  facet_wrap(~ sex) +
+  facet_wrap(~ sex, labeller = as_labeller(sex_labels)) +
   expand_limits(y = 0) +
-  labs(x = "Calendar year", y = "Age-standardised rate per 100,000",
+  labs(x = "Calendar year", y = lab_rate,
        colour = NULL)
 ```
 
@@ -698,7 +720,7 @@ q13_max  <- q13_wide[which.max(abs(q13_wide$diff)), ]
 q13_dir  <- function(y, s) data_std$rate[data_std$year == y & data_std$sex == s]
 ```
 
-Model-based standardisation applies the same 2022 weights as in Question 12, but to the model's estimated rates instead of the observed ones. Figure \@ref(fig:question-13-plot) compares the two methods. The model-based rates follow the direct rates closely for both sexes; the root mean squared difference is `r fmt_n(q13_rmse("Male"), 1)` per 100,000 among males and `r fmt_n(q13_rmse("Female"), 1)` among females. The model-based rates form a smooth curve, since the model removes the random variation between years. The largest difference, `r fmt_n(abs(q13_max$diff), 1)` per 100,000 among `r tolower(as.character(q13_max$sex))`s in `r q13_max$year`, comes from an unusually high direct rate that year (`r fmt_n(q13_dir(1970, "Female"), 1)`, compared with `r fmt_n(q13_dir(1971, "Female"), 1)` in 1971). Both methods show the same pattern: a slow increase until about 2000, followed by a faster increase, with the slow phase most pronounced among females. Model-based standardisation gives a clearer picture of the trend but relies on the model being correctly specified. Direct standardisation makes no model assumptions but is more affected by random variation.
+Model-based standardisation applies the same 2022 weights as in Question 12, but to the model's estimated rates instead of the observed ones. Figure \@ref(fig:question-13-plot) compares the two methods. The model-based rates follow the direct rates closely for both sexes; the root mean squared difference is `r fmt_n(q13_rmse("Male"), 1)` per 100\thinspace000 among males and `r fmt_n(q13_rmse("Female"), 1)` among females. The model-based rates form a smooth curve, since the model removes the random variation between years. The largest difference, `r fmt_n(abs(q13_max$diff), 1)` per 100\thinspace000 among `r tolower(as.character(q13_max$sex))`s in `r q13_max$year`, comes from an unusually high direct rate that year (`r fmt_n(q13_dir(1970, "Female"), 1)`, compared with `r fmt_n(q13_dir(1971, "Female"), 1)` in 1971). Both methods show the same pattern: a slow increase until about 2000, followed by a faster increase, with the slow phase most pronounced among females. Model-based standardisation gives a clearer picture of the trend but relies on the model being correctly specified. Direct standardisation makes no model assumptions but is more affected by random variation.
 
 # Question 14
 Taken together, our analyses show that colon cancer incidence in Sweden increased between 1970 and 2022 for both males and females. The crude rate nearly doubled, but most of that increase reflects the ageing of the population: after age standardisation, the rate increased by `r round(q12_pct(std, "Male"))`% among males and `r round(q12_pct(std, "Female"))`% among females. The increase was not steady. The age-standardised rate rose slowly until about 2000, and among females it stayed roughly constant; after 2000 it rose clearly faster. Since this later increase remains after age standardisation, it reflects a higher incidence of colon cancer at a given age, not only a larger number of older people. Of the three ages in Question 11, the increase was largest at age 72 and smaller at ages 52 and 87.
