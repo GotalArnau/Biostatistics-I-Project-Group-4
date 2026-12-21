@@ -301,19 +301,60 @@ model_cubic <- glm(
   data = total_data
 )
 
-# Compare model fit
-# AIC(model, model_linear, model_quadratic, model_cubic)
+library(splines)
 
-# Likelihood ratio tests
-# anova(model, model_linear, model_cubic, test = "Chisq")
-#summary(model_cubic)
+# Natural cubic spline with 3 degrees of freedom
+model_spline3 <- glm(
+  total_cases ~ ns(year, df = 3) * sex +
+    offset(log(total_population)),
+  family = poisson,
+  data = total_data
+)
+
+# Natural cubic spline with 4 degrees of freedom
+model_spline4 <- glm(
+  total_cases ~ ns(year, df = 4) * sex +
+    offset(log(total_population)),
+  family = poisson,
+  data = total_data
+)
+
+# Natural cubic spline with 5 degrees of freedom
+model_spline5 <- glm(
+  total_cases ~ ns(year, df = 5) * sex +
+    offset(log(total_population)),
+  family = poisson,
+  data = total_data
+)
+
+# Natural cubic spline with 6 degrees of freedom
+model_spline6 <- glm(
+  total_cases ~ ns(year, df = 6) * sex +
+    offset(log(total_population)),
+  family = poisson,
+  data = total_data
+)
+
+# Natural cubic spline with 7 degrees of freedom
+model_spline7 <- glm(
+  total_cases ~ ns(year, df = 7) * sex +
+    offset(log(total_population)),
+  family = poisson,
+  data = total_data
+)
+
+# Compare all models using AIC
+AIC(model, model_linear, model_quadratic, model_cubic,
+    model_spline3, model_spline4, model_spline5, model_spline6, model_spline7)
+
+final_model <- model_spline6
 ```
 
 ```{r}
 
 # Extract coefficient table
 coef_table <- as.data.frame(
-  summary(model_cubic)$coefficients
+  summary(final_model)$coefficients
 )
 
 coef_table$Term <- rownames(coef_table)
@@ -326,38 +367,28 @@ knitr::kable(
   coef_table,
   row.names = FALSE,
   col.names = c("Term", "Estimate", "Std. Error", "p-value"),
-  caption = "Coefficient estimates for the cubic Poisson regression model",
+  caption = "Coefficient estimates for the natural cubic
+spline Poisson regression model with 6 degrees of freedom",
   booktabs = TRUE
 )
 
 ```
 
-The Poisson regression model was fitted as
-
-$$
-\begin{aligned}
-\log(r) = {} & \beta_0 + \beta_1 \text{year}
-+ \beta_2 \text{year}^2 + \beta_3 \text{year}^3 \\
-& + \beta_4 \text{sex}
-+ \beta_5 (\text{sex} \times \text{year}) \\
-& + \beta_6 (\text{sex} \times \text{year}^2)
-+ \beta_7 (\text{sex} \times \text{year}^3).
-\end{aligned}
-$$
-
-where $r$ is the incidence rate and males are the reference group (male = 0, female = 1). The parameter estimates of this model are outlined in Table 1.
-
 The year was modeled as a continuous variable, initially assuming a linear relationship on the logarithmic scale, while sex was included as a categorical variable with male as the reference group.
 
-When comparing a main effects model and an interaction model that took into account the potential differences in incidence rate increases between males and females over calendar years, a likelihood ratio test revealed a significant improvement in the interaction model ($p=3.575\times10^{-7}$). Furthermore, the AIC was lower by 23.9 in the interaction model (main effects = 1211.386, interaction = 1187.475); therefore, the interaction model was selected over the main effects model.
+When comparing a main effects model and an interaction model that took into account the potential differences in incidence rate increases between males and females over calendar years, a likelihood ratio test revealed a significant improvement in the interaction model ($p=3.575\times10^-7$). Furthermore, the AIC was lower by 23.9 in the interaction model (main effects = 1211.386, interaction = 1187.475); therefore, the interaction model was selected over the main effects model.
 
-To assess whether a linear relationship between calendar year and log incidence rate was appropriate, quadratic and cubic polynomial models were also fitted. The cubic model provided a significantly better fit than the linear interaction model (likelihood ratio test: $p=1.425\times10^{-9}$). The AIC decreased from 1187.475 to 1148.334, suggesting that the improvement in model fit justified the added model complexity.
+To assess whether a linear relationship between calendar year and log incidence rate was appropriate, quadratic and cubic polynomial models were also fitted. The cubic model provided a significantly better fit than the linear interaction model (likelihood ratio test: $p=1.425\times10^-9$). The AIC decreased from 1187.475 to 1148.334, suggesting that the improvement in model fit justified the added model complexity.
 
-The cubic model was therefore selected, allowing the annual percentage change in incidence rate to vary over calendar time and between sexes.
+To further assess whether the nonlinear relationship between calendar year and log incidence rate could be better captured, natural cubic spline models with 3 to 7 degrees of freedom were also fitted, including interactions with sex. Unlike polynomial models, spline models allow greater flexibility in modelling changes in the relationship across calendar time.
+
+The spline models were compared with the polynomial models using AIC to assess whether any improvement in model fit justified the added model complexity. The natural cubic spline model with 6 degrees of freedom had the lowest AIC (1104), representing a further reduction of approximately 44.3 compared with the cubic polynomial model.
+
+The natural cubic spline model with 6 degrees of freedom was therefore selected, allowing the annual percentage change in incidence rate to vary over calendar time and between sexes. The parameter estimates of this model are outlined in Table 1.
 
 ## Question 8
 
-```{r question 8, echo = TRUE}
+```{r predict_table, echo = TRUE}
 # Predicted crude colon cancer incidence rates per 100,000 individuals in 1970 and 2020,
 # stratified by sex, using the Poisson regression model with a year--sex interaction.
 pred_data <- expand.grid(
@@ -367,7 +398,7 @@ pred_data <- expand.grid(
 )
 
 pred_data$predicted_rate <- predict(
-  model_cubic,
+  final_model,
   newdata = pred_data,
   type = "response"
 )
@@ -385,17 +416,9 @@ pred_data %>%
   )
 ```
 
-The calendar year was modeled as a continuous variable
-and was assumed to have a cubic relationship with the
-log incidence rate. This allows the annual percentage
-change in incidence rate to vary over time for each sex.
-The difference between men and women was taken
-into account by including interactions between sex
-and the polynomial terms of calendar year, allowing
-the annual changes in incidence rate to differ
-between men and women.
+The calendar year was modeled as a continuous variable, and its relationship with the log incidence rate was modeled using natural cubic splines with 6 degrees of freedom. This allows the annual percentage change in incidence rate to vary over time for each sex. The difference between men and women was taken into account by including interactions between sex and the spline basis functions of calendar year, allowing the annual changes in incidence rate to differ between men and women.
 
-The Poisson regression model predicts an increase in incidence rate from 28.43 to 51.09 per 100,000 women and from 26.49 to 49.20 per 100,000 men between 1970 and 2020 as seen in Table 2. The accuracy of these predictions depends on the assumption that a cubic relationship between calendar year and log incidence rate appropriately describes the observed trends.
+The Poisson regression model predicts an increase in incidence rate from 28.66 to 50.90 per 100,000 women and from 26.48 to 49.04 per 100,000 men between 1970 and 2020 as seen in Table 2. The accuracy of these predictions depends on the assumption that a cubic relationship between calendar year and log incidence rate appropriately describes the observed trends.
 
 ## Question 9
 
@@ -409,13 +432,13 @@ predicted_data <- expand.grid(
 )
 
 predicted_data$predicted_rate <- predict(
-  model_cubic,
+  final_model,
   newdata = predicted_data,
   type = "response"
 )
 
 predicted_data$incidence_per_100000 <- predict(
-  model_cubic,
+  final_model,
   newdata = predicted_data,
   type = "response"
 )
@@ -431,7 +454,7 @@ combined_data <- rbind(
 ```
 
 
-```{r echo=F,include=F}
+```{r echo=F,include=T}
 library(tidyverse)
 
 # 1. Overall percentage increase in incidence rate
@@ -518,7 +541,7 @@ ggplot(combined_data, aes(x = year,
     x = "Calendar year",
     y = "Incidence rate per 100,000",
     colour = "Sex",
-    linetype = "Type of data"
+    linetype = "Data"
   ) +
 theme(
   legend.position = "bottom",
@@ -526,13 +549,13 @@ theme(
 )
 
 ```
-In Figure 3, the predicted incidence rates for both sexes increase monotonically, with an overall increase of 87.2% in women and 91.8% in men, compared with observed increases of 75.7% and 89.1%, respectively.
+In Figure 3, the predicted incidence rates of the cubic splines model are neither monotonic nor uniform in both men and women. The model predicts an overall increase of 84.6% in women and 90.9% in men, compared with observed increases of 75.7% and 89.1%, respectively.
 
-In women, there is a clear nonlinear relationship between predicted incidence rate and calendar year, with a slower increase during the 1990s followed by a stronger increase towards 2022. The average annual increase in predicted incidence rate was 0.28 cases per 100,000 between 1995 and 2000, compared with 0.59 between 2000 and 2022. This levelling off is less pronounced in the predicted incidence rates than in the observed incidence rates, where the corresponding annual increases were 0.05 and 0.62, respectively.
+In women, there is a clear nonlinear relationship between predicted incidence rate and calendar year, with a slower increase during the 1990s followed by a stronger increase towards 2022. The average annual increase in predicted incidence rate was 0.4 cases per 100,000 between 1995 and 2000, compared with 0.62 between 2000 and 2022. The model overestimates the incidence rates prior to 2000, where the corresponding annual increases were 0.05 and 0.62, respectively.
 
-In men, the relationship appears closer to linear, although some upward curvature is present. The average annual increase in predicted incidence rate was 0.39 between 1995 and 2000 and 0.57 between 2000 and 2022, compared with observed increases of 0.05 and 0.68, respectively. The predicted incidence rate remains higher in women throughout the observed period, consistent with the overall trend in the observed data.
+In men, the relationship appears closer to linear, although the rate of increase varies over time. The average annual increase in predicted incidence rate was 0.46 between 1995 and 2000 and 0.58 between 2000 and 2022, compared with observed increases of 0.05 and 0.68, respectively. 
 
-Overall, the cubic Poisson regression model captures the general increasing trend in incidence rates for both sexes reasonably well but does not fully capture the temporary levelling off during the 1990s. The model also slightly overestimates the overall percentage increase in incidence rates, particularly in women.
+Overall, the natural cubic splines Poisson regression model captures the general increasing trend in incidence rates for both sexes reasonably well but tends to overestimate the incidence rates prior to 2000. The model also slightly overestimates the overall percentage increase in incidence rates, particularly in women. The spline model closely follows the LOESS-smoothed observed incidence rates for both sexes.
 
 ## Question 10:
 
@@ -614,7 +637,7 @@ m_poly_main <- glm(
   data = merged_data
 )
 
-# 4. Fit Candidate Model 3 (Final Model): Polynomials with Year x Age and Year x Sex interactions
+# 4. Fit Candidate Model 3: Polynomials with Year x Age and Year x Sex interactions
 m2 <- glm(
   n_cases ~ (year + base::I(year^2) + base::I(year^3)) * 
             ((age_index + base::I(age_index^2) + base::I(age_index^3)) + sex) + 
@@ -623,41 +646,42 @@ m2 <- glm(
   data = merged_data
 )
 
+
 ```
 ```{r, eval = FALSE}
-# 5. Compare model fits using AIC to justify selecting the final model (m2)
+# 5. Compare model fits using AIC to justify selecting the final model (m_spline6)
 AIC(m_linear, m_poly_main, m2)
 
 # 6. View the summary of the final model
-summary(m2)
-
+#summary(m_spline6)
 
 
 # 7. Compare models using an Analysis of Deviance (Likelihood Ratio Test)
 anova(m_linear, m_poly_main, m2, test = "Chisq")
+
 ```
+
 ```{r}
-# Compare the three models
+# Compare models
+models <- list(
+  "Linear" = m_linear,
+  "Cubic main effects" = m_poly_main,
+  "Cubic with interactions" = m_poly_interaction
+)
+
 model_table <- data.frame(
-  Model = c("Linear", "Cubic main effects",
-            "Cubic with interactions"),
-  AIC = c(AIC(m_linear), AIC(m_poly_main), AIC(m2)),
-  Residual_Deviance = c(
-    deviance(m_linear),
-    deviance(m_poly_main),
-    deviance(m2)
-  ),
-  DF = c(
-    df.residual(m_linear),
-    df.residual(m_poly_main),
-    df.residual(m2)
-  )
+  Model = names(models),
+  AIC = sapply(models, AIC),
+  Residual_Deviance = sapply(models, deviance),
+  DF = sapply(models, df.residual)
 )
 
 knitr::kable(
   model_table,
   digits = 2,
-  col.names = c("Model", "AIC", "Residual deviance", "Residual df"),
+  row.names = FALSE,
+  col.names = c("Model", "AIC", 
+                "Residual deviance", "Residual df"),
   caption = "Comparison of age-adjusted Poisson regression models",
   booktabs = TRUE
 )
