@@ -266,85 +266,29 @@ Incidence rates of colon cancer has been steadily increasing between 1970 and 20
 ## Question 7
 
 ```{r, echo = TRUE}
-# Linear model, no interaction
-model <- glm(
-  total_cases~year + sex + 
-    offset(log(total_population)), 
-  family = poisson, 
-  data=total_data)
-
-# Linear model with interaction
-model_linear <- glm(
-  total_cases ~ year * sex + 
-    offset(log(total_population)), 
-  family = poisson,
-  data = total_data
-)
-
-# Quadratic model
-model_quadratic <- glm(
-  total_cases ~ (year + base::I(year^2)) * sex + 
-    offset(log(total_population)), 
-  family = poisson, 
-  data = total_data
-)
-
-# Cubic model
-model_cubic <- glm(
-  total_cases ~ (year + 
-                   base::I(year^2) + 
-                   base::I(year^3)) * sex + 
-    offset(log(total_population)), 
-  family = poisson, 
-  data = total_data
-)
-```
-```{r}
 library(splines)
 
+# Function for fitting Poisson regression models
+fit_model <- function(formula) {
+  glm(formula, offset = log(total_population),
+      family = poisson, data = total_data)
+}
 
-model_spline3 <- glm(
-  total_cases ~ ns(year, df = 3) * sex +
-    offset(log(total_population)),
-  family = poisson,
-  data = total_data
-)
+# Linear and polynomial models
+model <- fit_model(total_cases ~ year + sex)
+model_linear <- fit_model(total_cases ~ year * sex)
+model_quadratic <- fit_model(total_cases ~ (year + I(year^2)) * sex)
+model_cubic <- fit_model(total_cases ~ (year + I(year^2) + I(year^3)) * sex)
 
-# Natural cubic spline with 4 degrees of freedom
-model_spline4 <- glm(
-  total_cases ~ ns(year, df = 4) * sex +
-    offset(log(total_population)),
-  family = poisson,
-  data = total_data
-)
-```
-```{r,echo=TRUE}
-# Natural cubic spline with 3 to 7 degrees of freedom were considered 
-# (not all included in code)
+# Natural cubic spline models
+model_spline3 <- fit_model(total_cases ~ ns(year, df = 3) * sex)
+model_spline4 <- fit_model(total_cases ~ ns(year, df = 4) * sex)
+model_spline5 <- fit_model(total_cases ~ ns(year, df = 5) * sex)
+model_spline6 <- fit_model(total_cases ~ ns(year, df = 6) * sex)
+model_spline7 <- fit_model(total_cases ~ ns(year, df = 7) * sex)
 
-# Natural cubic spline with 5 degrees of freedom
-model_spline5 <- glm(
-  total_cases ~ ns(year, df = 5) * sex +
-    offset(log(total_population)),
-  family = poisson,
-  data = total_data
-)
-
-# Natural cubic spline with 6 degrees of freedom
-model_spline6 <- glm(
-  total_cases ~ ns(year, df = 6) * sex +
-    offset(log(total_population)),
-  family = poisson,
-  data = total_data
-)
-
-# Natural cubic spline with 7 degrees of freedom
-model_spline7 <- glm(
-  total_cases ~ ns(year, df = 7) * sex +
-    offset(log(total_population)),
-  family = poisson,
-  data = total_data
-)
+# Select final model
+final_model <- model_spline6
 
 # Compare all models using AIC
 # AIC(model, model_linear, model_quadratic, model_cubic,
@@ -377,17 +321,11 @@ spline Poisson regression model with 6 degrees of freedom",
 
 ```
 
-The year was modeled as a continuous variable, initially assuming a linear relationship on the logarithmic scale, while sex was included as a categorical variable with male as the reference group.
+The year was modeled as a continuous variable, initially assuming a linear relationship on the logarithmic scale, while sex was included as a categorical variable with male as the reference group. Including a Year $\times$ Sex interaction significantly improved model fit (likelihood ratio test: $p=3.575\times10^{-7}$), reducing the AIC from 1211 to 1187.
 
-When comparing a main effects model and an interaction model that took into account the potential differences in incidence rate increases between males and females over calendar years, a likelihood ratio test revealed a significant improvement in the interaction model ($p=3.575\times10^-7$). Furthermore, the AIC was lower by 23.9 in the interaction model (main effects = 1211.386, interaction = 1187.475); therefore, the interaction model was selected over the main effects model.
+To assess whether the relationship between calendar year and log incidence rate was nonlinear, quadratic and cubic polynomial models were fitted. The cubic polynomial model significantly improved model fit compared with the linear interaction model  ($p=1.425\times10^{-9}$), reducing the AIC to 1148.334.
 
-To assess whether a linear relationship between calendar year and log incidence rate was appropriate, quadratic and cubic polynomial models were also fitted. The cubic model provided a significantly better fit than the linear interaction model (likelihood ratio test: $p=1.425\times10^-9$). The AIC decreased from 1187.475 to 1148.334, suggesting that the improvement in model fit justified the added model complexity.
-
-To further assess whether the nonlinear relationship between calendar year and log incidence rate could be better captured, natural cubic spline models with 3 to 7 degrees of freedom were also fitted, including interactions with sex. Unlike polynomial models, spline models allow greater flexibility in modelling changes in the relationship across calendar time.
-
-The spline models were compared with the polynomial models using AIC to assess whether any improvement in model fit justified the added model complexity. The natural cubic spline model with 6 degrees of freedom had the lowest AIC (1104), representing a further reduction of approximately 44.3 compared with the cubic polynomial model.
-
-The natural cubic spline model with 6 degrees of freedom was therefore selected, allowing the annual percentage change in incidence rate to vary over calendar time and between sexes. The parameter estimates of this model are outlined in Table 1.
+Natural cubic spline models with 3 to 7 degrees of freedom, including interactions with sex, were also fitted to allow greater flexibility in modelling changes across calendar time. The natural cubic spline model with 6 degrees of freedom had the lowest AIC (1104) and was therefore selected as the final model, allowing the annual percentage change in incidence rate to vary over calendar time and between sexes. The parameter estimates of this model are outlined in Table 1.
 
 ## Question 8
 
